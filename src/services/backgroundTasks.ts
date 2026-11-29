@@ -11,6 +11,9 @@ import {
 import * as tripStateService from './tripStateService';
 import * as protectionService from './protectionService';
 import { logEvent, TripEventName } from './eventLog';
+import { movingSince } from './movementEvidence';
+import * as vehicleDetection from '../../modules/vehicle-detection';
+import { config } from '../config';
 
 /**
  * רישום משימות הרקע (סעיף 26).
@@ -53,6 +56,13 @@ TaskManager.defineTask(LOCATION_TASK, async ({ data, error }) => {
   }
   if (locations.length > 0) {
     await recordLocationTime(locations[locations.length - 1].timestamp);
+    // בשביל זיהוי "שיהוק" של גוגל בצד הנייטיב. ראה movementEvidence.ts.
+    const now = Date.now();
+    vehicleDetection.setMovementEvidence(
+      movingSince(getSamples(), now) ?? 0,
+      now,
+      config.HICCUP_CONTINUOUS_DRIVING_MINUTES * 60_000
+    );
   }
 
   // מקדם מעברים שתלויים רק בזמן שעבר. בהקשר רקע אין טיימר שירוץ.

@@ -63,6 +63,7 @@ export const NATIVE_LABELS: Record<string, string> = {
   ESC_SKIP_STALE: 'הסלמה ישנה, לא תוזמנה',
   ESC_SKIP_ACKED: 'לא תוזמנה הסלמה: הנסיעה כבר אושרה',
   ACKED_SKIP: 'גוגל: יציאה מרכב שכבר אושרה, בלי התראה',
+  HICCUP_SOFT: 'גוגל: יציאה וכניסה באותו רגע באמצע נסיעה רציפה, בלי הליכה - רק התראה עדינה',
   ESC_ALARM: 'אזעקה',
   ESC_COUNTDOWN: 'ספירה לאחור לשיחה',
   ESC_NO_CONTACT: 'אין איש קשר, רק אזעקה',

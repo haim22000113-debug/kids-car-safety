@@ -43,6 +43,10 @@ object VehicleDetectionStore {
   private const val KEY_LAST_TRANSITION_TYPE = "last_transition_type"
   private const val KEY_LAST_ALERT_AT = "last_alert_at"
   private const val SAME_MOMENT_MS = 5_000L
+  private const val KEY_MOVING_SINCE = "moving_since"
+  private const val KEY_MOVING_UPDATED_AT = "moving_updated_at"
+  private const val KEY_MOVING_REQUIRED_MS = "moving_required_ms"
+  private const val KEY_LAST_WALK_AT = "last_walk_at"
   private const val KEY_LOW_BATTERY_WARNED_AT = "low_battery_warned_at"
 
   const val EVENT_ENTER = "ENTER_VEHICLE"
@@ -220,6 +224,34 @@ object VehicleDetectionStore {
     prefs(context).edit().putInt(KEY_LOW_BATTERY_PERCENT, percent).apply()
   }
   fun getLowBatteryPercent(context: Context): Int = prefs(context).getInt(KEY_LOW_BATTERY_PERCENT, 20)
+
+  /** ראיה מהמיקום (ה-JS): ממתי הרכב נוסע ברצף. 0 = אין ראיה. */
+  fun setMovementEvidence(context: Context, movingSince: Long, updatedAt: Long, requiredMs: Long) {
+    prefs(context).edit()
+      .putLong(KEY_MOVING_SINCE, movingSince)
+      .putLong(KEY_MOVING_UPDATED_AT, updatedAt)
+      .putLong(KEY_MOVING_REQUIRED_MS, requiredMs)
+      .apply()
+  }
+
+  /**
+   * האם המיקום מראה נסיעה רציפה בלי עצירה, לפחות requiredMs, עד ממש עכשיו.
+   * ראיה ישנה מ-2 דקות לא נחשבת (משימת המיקום אולי הורדמה) - ואז false.
+   */
+  fun hasContinuousDriving(context: Context, now: Long): Boolean {
+    val p = prefs(context)
+    val since = p.getLong(KEY_MOVING_SINCE, 0L)
+    val updatedAt = p.getLong(KEY_MOVING_UPDATED_AT, 0L)
+    val required = p.getLong(KEY_MOVING_REQUIRED_MS, 10 * 60_000L)
+    if (since <= 0L || updatedAt <= 0L || updatedAt > now + 5_000L) return false
+    if (now - updatedAt > 2 * 60_000L) return false
+    return updatedAt - since >= required
+  }
+
+  fun setLastWalkAt(context: Context, at: Long) {
+    prefs(context).edit().putLong(KEY_LAST_WALK_AT, at).apply()
+  }
+  fun getLastWalkAt(context: Context): Long = prefs(context).getLong(KEY_LAST_WALK_AT, 0L)
 
   /** מתי נשלחה אזהרת הסוללה האחרונה (פעם בשלוש שעות לכל היותר). */
   fun setLowBatteryWarnedAt(context: Context, at: Long) {

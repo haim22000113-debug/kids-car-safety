@@ -107,6 +107,11 @@ class VehicleDetectionModule : Module() {
       VehicleDetectionStore.setLowBatteryPercent(context, percent.toInt())
     }
 
+    /** ממתי הרכב נוסע ברצף לפי המיקום. ראה VehicleTransitionReceiver.isHiccup. */
+    Function("setMovementEvidence") { movingSince: Double, updatedAt: Double, requiredMs: Double ->
+      VehicleDetectionStore.setMovementEvidence(context, movingSince.toLong(), updatedAt.toLong(), requiredMs.toLong())
+    }
+
     /** "בדוק את ההגנה": מצלצל את האזעקה האמיתית ומחזיר מה יכול לחסום אותה. */
     Function("testAlarm") {
       EscalationScheduler.runTest(context)

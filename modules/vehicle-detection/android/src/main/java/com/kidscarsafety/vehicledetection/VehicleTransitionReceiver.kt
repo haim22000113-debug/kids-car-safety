@@ -41,6 +41,8 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
     private const val BATTERY_CHANNEL_ID = "battery-low-v1"
     const val EXTRA_FROM_DETECTION = "from_vehicle_detection"
     private const val LOW_BATTERY_COOLDOWN_MS = 3 * 60 * 60_000L
+    private const val HICCUP_ENTER_WITHIN_NANOS = 60_000_000_000L
+    private const val HICCUP_NO_WALK_MS = 10 * 60_000L
 
     /**
      * מעבר שקרה עד כדי כך לפני המעבר האחרון שכבר התקבל נחשב לאותו מעבר.
@@ -56,7 +58,11 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
 
     // לפי סדר ההתרחשות, לא לפי הסדר שגוגל שלחה. בדיקת שטח (24.11): כניסה
     // ויציאה הגיעו באותה הודעה, והיציאה טופלה ראשונה.
-    for (event in result.transitionEvents.sortedBy { it.elapsedRealTimeNanos }) {
+    val events = result.transitionEvents.sortedBy { it.elapsedRealTimeNanos }
+    val walkInBatch = events.any {
+      it.activityType == DetectedActivity.WALKING && it.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER
+    }
+    for ((index, event) in events.withIndex()) {
       // כמה שניות עברו מהרגע שהמעבר קרה בפועל ועד שגוגל מסרה אותו לנו.
       // זה המספר שמבדיל בין "גוגל לא זיהתה" לבין "גוגל זיהתה באיחור".
       val delayMs = (SystemClock.elapsedRealtimeNanos() - event.elapsedRealTimeNanos) / 1_000_000L
@@ -66,6 +72,7 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
       if (event.activityType == DetectedActivity.WALKING) {
         if (event.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER) {
           VehicleDetectionStore.appendHistory(context, "WALK", "walking delay=${delaySec}s")
+          VehicleDetectionStore.setLastWalkAt(context, System.currentTimeMillis() - delayMs)
         }
         continue
       }
@@ -131,6 +138,34 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
           // שהגיעה באיחור פתחה שרשרת חדשה - עם אזעקה ושיחה - אחרי האישור.
           if (VehicleDetectionStore.isTripAcknowledged(context, nowMs)) {
             VehicleDetectionStore.appendHistory(context, "ACKED_SKIP")
+            continue
+          }
+
+          /**
+           * "שיהוק" של גוגל: יציאה ומיד כניסה, באותו רגע, באמצע נסיעה רציפה.
+           *
+           * החלטת הבעלים (29.11, אפשרות ב'): רק ההתראה העדינה, בלי אזעקה ובלי
+           * שיחה. ביומנים (26.11, 29.11) כל היציאות האמיתיות הגיעו עם "התחלת
+           * הליכה", וכל השיהוקים בלי. כל שלושת התנאים חייבים להתקיים:
+           * 1. כניסה לרכב באותה הודעה, תוך דקה מהיציאה.
+           * 2. בלי הליכה - לא בהודעה הזו ולא ב-10 הדקות האחרונות.
+           * 3. המיקום מראה נסיעה רציפה, בלי שום עצירה, לפחות 10 דקות ועד עכשיו
+           *    (החלפת רכבים דורשת לעמוד - והייתה שוברת את הרצף).
+           * חסר אחד מהם, או שאין נתוני מיקום - אזהרה מלאה כרגיל.
+           * הסיכון שנשאר: החלפת רכב מהירה מ-45 שניות (בין שתי דגימות מיקום),
+           * בלי שגוגל זיהתה הליכה. גם אז מגיעה ההתראה העדינה.
+           */
+          val enterSoonAfter = events.drop(index + 1).any { e ->
+            e.activityType == DetectedActivity.IN_VEHICLE &&
+              e.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER &&
+              (e.elapsedRealTimeNanos - event.elapsedRealTimeNanos) <= HICCUP_ENTER_WITHIN_NANOS
+          }
+          val recentWalk = nowMs - VehicleDetectionStore.getLastWalkAt(context) < HICCUP_NO_WALK_MS
+          if (enterSoonAfter && !walkInBatch && !recentWalk &&
+            VehicleDetectionStore.hasContinuousDriving(context, nowMs)
+          ) {
+            VehicleDetectionStore.appendHistory(context, "HICCUP_SOFT")
+            notifyExitedVehicle(context)
             continue
           }
 

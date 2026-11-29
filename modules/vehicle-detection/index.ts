@@ -40,6 +40,7 @@ interface VehicleDetectionNativeModule extends NativeModule {
   canScheduleExactAlarms(): boolean;
   getLastAckAt(): number;
   setLowBatteryPercent(percent: number): void;
+  setMovementEvidence(movingSince: number, updatedAt: number, requiredMs: number): void;
   testAlarm(): AlarmTestResult;
 }
 
@@ -272,6 +273,14 @@ export function getLastAckAt(): number {
 /** מתחת לאחוז הזה, בתחילת נסיעה ובלי מטען, ההורה מקבל התראה עדינה. */
 export function setLowBatteryPercent(percent: number): void {
   safe(() => native!.setLowBatteryPercent(percent), undefined);
+}
+
+/**
+ * ממתי הרכב נוסע ברצף לפי המיקום (0 = אין ראיה). הצד הנייטיב משתמש בזה כדי
+ * לזהות "שיהוק" של גוגל באמצע נסיעה. ראה movementEvidence.ts.
+ */
+export function setMovementEvidence(movingSince: number, updatedAt: number, requiredMs: number): void {
+  safe(() => native!.setMovementEvidence(movingSince, updatedAt, requiredMs), undefined);
 }
 
 /**
