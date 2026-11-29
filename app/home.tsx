@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Modal, Pressable, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Modal, Pressable, ScrollView, Platform } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../src/components/Button';
@@ -107,7 +107,9 @@ export default function Home() {
       // הורה שכיבה את ההגנה בהגדרות - מכבדים את זה ולא מדליקים מאחורי גבו.
       if (isAutoProtectionEnabled(loadedUser.settings)) {
         setProtectionOff(false);
-        setProtection(await protectionService.startProtection());
+        // תצוגת web לצילומי מסך לחנות בלבד (אין שם מיקום ברקע). לא משפיע על אנדרואיד.
+        const demo = Platform.OS === 'web' && process.env.EXPO_PUBLIC_STORE_DEMO === '1';
+        setProtection(demo ? { location: true, motion: true } : await protectionService.startProtection());
         // שתי הגדרות מערכת שבלעדיהן האזהרות מגיעות באיחור: חיסכון סוללה,
         // ו"התראות ותזכורות" (תזמון מדויק של האזעקה והשיחה).
         setBatteryOk(
