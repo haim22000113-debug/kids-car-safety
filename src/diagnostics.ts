@@ -1,4 +1,4 @@
-import { getItem, setItem, removeItem } from './storage/StorageService';
+import { removeItem } from './storage/StorageService';
 import { StorageKeys } from './storage/storageKeys';
 import { sha256Hex } from './utils/sha256';
 
@@ -8,7 +8,8 @@ import { sha256Hex } from './utils/sha256';
  * קודם המסך הוצג לכל מי שהתקין את ה-APK מהברקוד - כולל הבודקים, שהיו רואים
  * יומנים טכניים וכפתורי סימולציה שמפעילים אזהרות אמיתיות. עכשיו הוא מוסתר
  * בכל הבניות, ונפתח רק כך: 7 לחיצות על מספר הגרסה בתחתית ההגדרות, ואז קוד.
- * אחרי קוד נכון הטלפון זוכר (עד "נעל" במסך האבחון).
+ * **קוד בכל כניסה** (בקשת הבעלים, 29.11): הפתיחה נשמרת רק בזיכרון, ונסגרת
+ * ביציאה ממסך האבחון. אין שורה קבועה בהגדרות.
  *
  * הקוד עצמו לא נמצא כאן - רק ה-hash שלו. מי שקורא את הקוד לא יודע אותו.
  * הבעלים קיבל את הקוד בצ'אט. להחלפה: מחשבים sha256 של SALT + קוד חדש.
@@ -23,17 +24,22 @@ export function isDiagnosticsCode(code: string): boolean {
   return sha256Hex(SALT + code.trim()) === CODE_HASH;
 }
 
+/** פתוח רק עד היציאה ממסך האבחון. לא נשמר לדיסק. */
+let sessionUnlocked = false;
+
 export async function isDiagnosticsUnlocked(): Promise<boolean> {
-  return (await getItem<boolean>(StorageKeys.DIAGNOSTICS_UNLOCKED)) === true;
+  return sessionUnlocked;
 }
 
-/** מחזיר true אם הקוד נכון (ואז הטלפון זוכר). */
+/** מחזיר true אם הקוד נכון. הפתיחה לכניסה אחת בלבד. */
 export async function unlockDiagnostics(code: string): Promise<boolean> {
   if (!isDiagnosticsCode(code)) return false;
-  await setItem(StorageKeys.DIAGNOSTICS_UNLOCKED, true);
+  sessionUnlocked = true;
   return true;
 }
 
 export async function lockDiagnostics(): Promise<void> {
+  sessionUnlocked = false;
+  // גרסאות קודמות שמרו את הפתיחה לדיסק. מוחקים, כדי שלא יישאר מפתח ישן.
   await removeItem(StorageKeys.DIAGNOSTICS_UNLOCKED);
 }

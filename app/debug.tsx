@@ -35,10 +35,14 @@ export default function Debug() {
   const [geofence, setGeofence] = useState(false);
   const [nativeHistory, setNativeHistory] = useState<vehicleDetection.NativeHistoryEntry[]>([]);
 
+  // קוד בכל כניסה: ביציאה מהמסך הוא ננעל שוב.
   useEffect(() => {
     void isDiagnosticsUnlocked().then((ok) => {
       if (!ok) router.replace('/settings');
     });
+    return () => {
+      void lockDiagnostics();
+    };
   }, []);
 
   const refresh = useCallback(async () => {
@@ -102,7 +106,7 @@ export default function Debug() {
   /** שני היומנים כטקסט. ראה logReport.ts. */
   const shareLog = shareLogReport;
 
-  /** מסתיר שוב את מסך האבחון בטלפון הזה. כניסה חוזרת: 7 לחיצות על הגרסה + קוד. */
+  /** יציאה ונעילה. כניסה חוזרת: 7 לחיצות על הגרסה + קוד. */
   const lock = async () => {
     await lockDiagnostics();
     router.replace('/settings');
@@ -212,7 +216,7 @@ export default function Debug() {
         )}
 
         <Button title="📤 שתף יומן" onPress={shareLog} style={styles.refresh} />
-        <Button title="🔒 נעל את מסך האבחון" variant="ghost" onPress={lock} />
+        <Button title="יציאה ונעילה" icon="lock-closed" variant="ghost" onPress={lock} />
         <Button title="רענן" variant="ghost" onPress={refresh} style={styles.refresh} />
       </ScrollView>
     </SafeAreaView>

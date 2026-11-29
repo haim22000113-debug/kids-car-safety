@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Switch, Alert, Linking, Pressable, 
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
-import { DIAGNOSTICS_TAPS, isDiagnosticsUnlocked, unlockDiagnostics } from '../../src/diagnostics';
+import { DIAGNOSTICS_TAPS, unlockDiagnostics } from '../../src/diagnostics';
 import { shareLogReport } from '../../src/services/logReport';
 import { TextField } from '../../src/components/TextField';
 import { Button } from '../../src/components/Button';
@@ -50,8 +50,7 @@ export default function Settings() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  /** מסך האבחון - רק בטלפון שבו הוזן הקוד של הבעלים. ראה src/diagnostics.ts. */
-  const [diagUnlocked, setDiagUnlocked] = useState(false);
+  /** מסך האבחון - רק עם הקוד של הבעלים, בכל כניסה. ראה src/diagnostics.ts. */
   const [codeVisible, setCodeVisible] = useState(false);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState(false);
@@ -84,7 +83,6 @@ export default function Settings() {
   useFocusEffect(
     useCallback(() => {
       load();
-      void isDiagnosticsUnlocked().then(setDiagUnlocked);
     }, [load])
   );
 
@@ -96,19 +94,14 @@ export default function Settings() {
     taps.at = now;
     if (taps.count >= DIAGNOSTICS_TAPS) {
       taps.count = 0;
-      if (diagUnlocked) {
-        router.push('/debug');
-      } else {
-        setCode('');
-        setCodeError(false);
-        setCodeVisible(true);
-      }
+      setCode('');
+      setCodeError(false);
+      setCodeVisible(true);
     }
   };
 
   const submitCode = async () => {
     if (await unlockDiagnostics(code)) {
-      setDiagUnlocked(true);
       setCodeVisible(false);
       router.push('/debug');
     } else {
@@ -351,11 +344,8 @@ export default function Settings() {
               icon="chatbubble-ellipses-outline"
               label="שלח דיווח על תקלה"
               onPress={shareLogReport}
-              last={!diagUnlocked}
+              last
             />
-            {diagUnlocked ? (
-              <ListRow icon="pulse-outline" label="מסך אבחון" onPress={() => router.push('/debug')} last />
-            ) : null}
           </View>
         </Card>
 
