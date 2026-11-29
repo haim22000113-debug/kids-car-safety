@@ -169,6 +169,17 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
             continue
           }
 
+          /**
+           * הבלוטות' של הרכב כבר הזהיר על העצירה הזו (CarBluetoothReceiver), וגוגל
+           * מגיעה כמה דקות אחריו עם אותה יציאה. בלי הדילוג הזה, שרשרת שנייה הייתה
+           * מתחילה - ואם השיחה כבר יצאה, שיחה שנייה. רק אם לא הייתה מאז כניסה
+           * לרכב (גוגל) או חיבור מחדש לרכב (בלוטות' - מאפס את הזמן).
+           */
+          if (VehicleDetectionStore.isCoveredByBtAlert(context, nowMs)) {
+            VehicleDetectionStore.appendHistory(context, "BT_ALREADY")
+            continue
+          }
+
           // יצא מהרכב: זה הרגע שכל המוצר קיים בשבילו.
           val now = System.currentTimeMillis()
           VehicleDetectionStore.recordEvent(context, VehicleDetectionStore.EVENT_EXIT, now)
@@ -227,7 +238,7 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
     }
   }
 
-  private fun notifyExitedVehicle(context: Context) {
+  internal fun notifyExitedVehicle(context: Context) {
     createChannel(context)
 
 

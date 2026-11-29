@@ -63,6 +63,10 @@ export const NATIVE_LABELS: Record<string, string> = {
   ESC_SKIP_STALE: 'הסלמה ישנה, לא תוזמנה',
   ESC_SKIP_ACKED: 'לא תוזמנה הסלמה: הנסיעה כבר אושרה',
   ACKED_SKIP: 'גוגל: יציאה מרכב שכבר אושרה, בלי התראה',
+  BT_CONNECT: 'בלוטות\': הטלפון התחבר לרכב',
+  BT_EXIT: 'בלוטות\': הטלפון התנתק מהרכב - נשלחה התראה',
+  BT_SHORT: 'בלוטות\': התנתק אחרי חיבור קצר (לא נסיעה) - בלי התראה',
+  BT_ALREADY: 'גוגל: יציאה שהבלוטות\' כבר הזהיר עליה',
   HICCUP_SOFT: 'גוגל: יציאה וכניסה באותו רגע באמצע נסיעה רציפה, בלי הליכה - רק התראה עדינה',
   ESC_ALARM: 'אזעקה',
   ESC_COUNTDOWN: 'ספירה לאחור לשיחה',
@@ -163,6 +167,7 @@ export function translateDetail(detail: string): string {
     .replace(/\bcall_in=(-?\d+)s\b/g, 'שיחה בעוד $1 שניות')
     .replace(/\btry=(\d+)\b/g, 'ניסיון $1')
     .replace(/\blevel=(\d+)\b/g, 'סוללה $1%')
+    .replace(/\bafter=(\d+)s\b/g, 'אחרי $1 שניות של חיבור')
     .replace(/\bfrom=(\d+)\/(\d+)\b/g, 'היה $1 מתוך $2')
     .replace(WORD_PATTERN, (word) => WORDS[word] ?? word);
 }

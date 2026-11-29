@@ -107,6 +107,34 @@ class VehicleDetectionModule : Module() {
       VehicleDetectionStore.setLowBatteryPercent(context, percent.toInt())
     }
 
+    /**
+     * המכשירים המצומדים (paired) בבלוטות' - כדי שההורה יבחר את הרכב.
+     * צריך BLUETOOTH_CONNECT מאנדרואיד 12; בלעדיה מחזיר רשימה ריקה.
+     */
+    Function("getPairedDevices") {
+      try {
+        val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager
+        val adapter = manager?.adapter
+        adapter?.bondedDevices?.map { d ->
+          mapOf("address" to d.address, "name" to (d.name ?: d.address))
+        } ?: emptyList()
+      } catch (e: SecurityException) {
+        emptyList<Map<String, String>>()
+      }
+    }
+
+    /** הרכבים שההורה בחר. [{address, name}] */
+    Function("setCarDevices") { devices: List<Map<String, String>> ->
+      VehicleDetectionStore.setCarDevices(
+        context,
+        devices.mapNotNull { m -> m["address"]?.let { it to (m["name"] ?: it) } }
+      )
+    }
+
+    Function("getCarDevices") {
+      VehicleDetectionStore.getCarDevices(context).map { (address, name) -> mapOf("address" to address, "name" to name) }
+    }
+
     /** ממתי הרכב נוסע ברצף לפי המיקום. ראה VehicleTransitionReceiver.isHiccup. */
     Function("setMovementEvidence") { movingSince: Double, updatedAt: Double, requiredMs: Double ->
       VehicleDetectionStore.setMovementEvidence(context, movingSince.toLong(), updatedAt.toLong(), requiredMs.toLong())

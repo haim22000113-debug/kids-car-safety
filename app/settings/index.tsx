@@ -8,6 +8,7 @@ import { shareLogReport } from '../../src/services/logReport';
 import { TextField } from '../../src/components/TextField';
 import { Button } from '../../src/components/Button';
 import { Card, ListRow } from '../../src/components/Card';
+import { CarBluetoothCard } from '../../src/components/CarBluetoothCard';
 import { Icon } from '../../src/components/Icon';
 import { LoadingScreen } from '../../src/components/LoadingScreen';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
@@ -357,6 +358,8 @@ export default function Settings() {
             ) : null}
           </View>
         </Card>
+
+        <CarBluetoothCard />
 
         <Card title="איש קשר לחירום" icon="call">
           <View style={styles.contactRow}>

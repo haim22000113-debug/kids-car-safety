@@ -41,7 +41,16 @@ interface VehicleDetectionNativeModule extends NativeModule {
   getLastAckAt(): number;
   setLowBatteryPercent(percent: number): void;
   setMovementEvidence(movingSince: number, updatedAt: number, requiredMs: number): void;
+  getPairedDevices(): CarDevice[];
+  setCarDevices(devices: CarDevice[]): void;
+  getCarDevices(): CarDevice[];
   testAlarm(): AlarmTestResult;
+}
+
+/** מכשיר בלוטות' (הרכב). הכתובת נשמרת רק בטלפון. */
+export interface CarDevice {
+  address: string;
+  name: string;
 }
 
 /** תוצאת "בדוק את ההגנה" מהצד הנייטיב. */
@@ -273,6 +282,20 @@ export function getLastAckAt(): number {
 /** מתחת לאחוז הזה, בתחילת נסיעה ובלי מטען, ההורה מקבל התראה עדינה. */
 export function setLowBatteryPercent(percent: number): void {
   safe(() => native!.setLowBatteryPercent(percent), undefined);
+}
+
+/** מכשירי הבלוטות' המצומדים לטלפון (לבחירת הרכב). ריק בלי הרשאה או באייפון. */
+export function getPairedDevices(): CarDevice[] {
+  return safe(() => native!.getPairedDevices(), []);
+}
+
+/** הרכבים שההורה בחר. ניתוק מהם = יציאה מהרכב, תוך שניות. ראה CarBluetoothReceiver. */
+export function setCarDevices(devices: CarDevice[]): void {
+  safe(() => native!.setCarDevices(devices), undefined);
+}
+
+export function getCarDevices(): CarDevice[] {
+  return safe(() => native!.getCarDevices(), []);
 }
 
 /**

@@ -35,6 +35,14 @@
   -->
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+  <!--
+    הרכב בבלוטות' (רשות): ניתוק מהרכב = יציאה, תוך שניות. BLUETOOTH_CONNECT
+    ("מכשירים בקרבת מקום") מאנדרואיד 12, BLUETOOTH לגרסאות קודמות. לא סורקים
+    ולא מתחברים לשום דבר - רק מקבלים הודעה כשהחיבור לרכב נפתח או נסגר.
+  -->
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
   <application>
     <!--
       המקלט שגוגל מעירה כשמתרחש מעבר בין מצבי תנועה.
@@ -77,6 +85,20 @@
     <receiver
       android:name="com.kidscarsafety.vehicledetection.EscalationReceiver"
       android:exported="false" />
+
+    <!--
+      חיבור וניתוק מהרכב בבלוטות'. exported כי השולח הוא מערכת הבלוטות'.
+      ACL_CONNECTED/DISCONNECTED ברשימת החריגים - מתעורר גם כשהאפליקציה סגורה.
+    -->
+    <receiver
+      android:name="com.kidscarsafety.vehicledetection.CarBluetoothReceiver"
+      android:exported="true"
+      android:enabled="true">
+      <intent-filter>
+        <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+        <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+      </intent-filter>
+    </receiver>
 
     <!-- הבדיקה היומית שההגנה באמת פועלת. ראה HealthCheck. -->
     <receiver

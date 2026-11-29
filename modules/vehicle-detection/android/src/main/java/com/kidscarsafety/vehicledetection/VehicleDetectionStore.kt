@@ -47,6 +47,10 @@ object VehicleDetectionStore {
   private const val KEY_MOVING_UPDATED_AT = "moving_updated_at"
   private const val KEY_MOVING_REQUIRED_MS = "moving_required_ms"
   private const val KEY_LAST_WALK_AT = "last_walk_at"
+  private const val KEY_CAR_DEVICES = "car_bt_devices"
+  private const val KEY_CAR_CONNECTED_AT = "car_bt_connected_at"
+  private const val KEY_LAST_BT_ALERT_AT = "last_bt_alert_at"
+  private const val BT_COVERS_MS = 10 * 60_000L
   private const val KEY_LOW_BATTERY_WARNED_AT = "low_battery_warned_at"
 
   const val EVENT_ENTER = "ENTER_VEHICLE"
@@ -224,6 +228,53 @@ object VehicleDetectionStore {
     prefs(context).edit().putInt(KEY_LOW_BATTERY_PERCENT, percent).apply()
   }
   fun getLowBatteryPercent(context: Context): Int = prefs(context).getInt(KEY_LOW_BATTERY_PERCENT, 20)
+
+  // ---------- הרכב בבלוטות' (CarBluetoothReceiver) ----------
+
+  /** הרכבים שההורה בחר: "כתובת|שם" לכל שורה. */
+  fun setCarDevices(context: Context, devices: List<Pair<String, String>>) {
+    val value = devices.joinToString("\n") { (address, name) -> address + "|" + name.replace("\n", " ") }
+    prefs(context).edit().putString(KEY_CAR_DEVICES, value).apply()
+  }
+
+  fun getCarDevices(context: Context): List<Pair<String, String>> {
+    val raw = prefs(context).getString(KEY_CAR_DEVICES, "") ?: ""
+    return raw.split("\n").filter { it.contains("|") }.map {
+      val i = it.indexOf('|')
+      it.substring(0, i) to it.substring(i + 1)
+    }
+  }
+
+  fun isCarDevice(context: Context, address: String): Boolean =
+    getCarDevices(context).any { it.first.equals(address, ignoreCase = true) }
+
+  fun setCarConnectedAt(context: Context, at: Long) {
+    prefs(context).edit().putLong(KEY_CAR_CONNECTED_AT, at).commit()
+    // חיבור מחדש לרכב = נסיעה חדשה. אזהרת בלוטות' קודמת כבר לא מכסה כלום.
+    if (at > 0L) prefs(context).edit().putLong(KEY_LAST_BT_ALERT_AT, 0L).commit()
+  }
+  fun getCarConnectedAt(context: Context): Long = prefs(context).getLong(KEY_CAR_CONNECTED_AT, 0L)
+
+  fun setLastBtAlertAt(context: Context, at: Long) {
+    prefs(context).edit().putLong(KEY_LAST_BT_ALERT_AT, at).commit()
+  }
+
+  /**
+   * יציאה מגוגל שהיא אותה עצירה שהבלוטות' כבר הזהיר עליה: עד 10 דקות אחריו,
+   * ובלי כניסה לרכב מגוגל מאז.
+   */
+  fun isCoveredByBtAlert(context: Context, now: Long): Boolean {
+    val p = prefs(context)
+    val btAt = p.getLong(KEY_LAST_BT_ALERT_AT, 0L)
+    if (btAt <= 0L || btAt > now || now - btAt > BT_COVERS_MS) return false
+    return p.getLong(KEY_LAST_VEHICLE_ENTER_AT, 0L) < btAt - SAME_MOMENT_MS
+  }
+
+  /** "הילדים לא איתי" פעיל, בלי לצרוך את הדילוג החד-פעמי. */
+  fun isSuppressedNow(context: Context): Boolean {
+    val p = prefs(context)
+    return p.getLong(KEY_SUPPRESS_UNTIL, 0L) > System.currentTimeMillis() || p.getBoolean(KEY_SUPPRESS_NEXT, false)
+  }
 
   /** ראיה מהמיקום (ה-JS): ממתי הרכב נוסע ברצף. 0 = אין ראיה. */
   fun setMovementEvidence(context: Context, movingSince: Long, updatedAt: Long, requiredMs: Long) {
