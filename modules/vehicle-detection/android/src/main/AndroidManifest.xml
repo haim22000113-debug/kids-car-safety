@@ -27,6 +27,9 @@
   <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.VIBRATE" />
+  <!-- שירות האזעקה (AlarmService): צליל בלולאה עד "ראיתי". -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
   <!--
     מאפשר לפתוח את חלון המערכת "לאפשר לאפליקציה לפעול ברקע ללא הגבלה?".
@@ -99,6 +102,15 @@
         <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
       </intent-filter>
     </receiver>
+
+    <!--
+      האזעקה עצמה, כמו שעון מעורר. צליל שמתנגן מכאן ולא דרך ההתראה, כדי
+      שהורדת וילון ההתראות או פתיחת הנעילה לא ישתיקו אותו. ראה AlarmService.
+    -->
+    <service
+      android:name="com.kidscarsafety.vehicledetection.AlarmService"
+      android:exported="false"
+      android:foregroundServiceType="mediaPlayback" />
 
     <!-- הבדיקה היומית שההגנה באמת פועלת. ראה HealthCheck. -->
     <receiver

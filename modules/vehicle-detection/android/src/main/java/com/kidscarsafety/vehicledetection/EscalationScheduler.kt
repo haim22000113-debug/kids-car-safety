@@ -188,12 +188,24 @@ object EscalationScheduler {
     if (VehicleDetectionStore.getEscalationState(context) != VehicleDetectionStore.ESC_SCHEDULED) return
     ensureChannel(context)
     boostAlarmVolume(context)
-    postUrgentNotification(context)
+    // השירות מנגן בלולאה ומציג התראה שקטה משלו. אם לא עלה - השיטה הקודמת:
+    // התראה עם צליל שחוזרת כל 30 שניות (repeatAlarm בודק AlarmService.running).
+    if (!AlarmService.start(context)) postUrgentNotification(context)
     VehicleDetectionStore.appendHistory(context, "ESC_ALARM")
     scheduleRepeat(context)
   }
 
+  /** ההתראה של שירות האזעקה: אותו טקסט וכפתורים, בלי צליל (השירות מנגן). */
+  fun buildAlarmServiceNotification(context: Context): android.app.Notification {
+    ensureChannel(context)
+    return urgentBuilder(context).setSilent(true).setOngoing(true).setAutoCancel(false).build()
+  }
+
   private fun postUrgentNotification(context: Context) {
+    post(context, urgentBuilder(context))
+  }
+
+  private fun urgentBuilder(context: Context): NotificationCompat.Builder {
 
     val name = VehicleDetectionStore.getContactName(context).ifBlank { "איש הקשר" }
     val hasContact = VehicleDetectionStore.getContactPhone(context).isNotBlank()
@@ -218,7 +230,7 @@ object EscalationScheduler {
 
     // אותו מזהה כמו התראת הספירה: כשהספירה מתחילה היא מחליפה את האזעקה,
     // ולא מצלצלות שתיים יחד. "ראיתי" מבטל את שתיהן.
-    post(context, builder)
+    return builder
   }
 
   /**
@@ -234,6 +246,11 @@ object EscalationScheduler {
    */
   fun repeatAlarm(context: Context) {
     val now = System.currentTimeMillis()
+    // שירות האזעקה מנגן ברצף - אין צורך לפרסם מחדש (וזה היה מנגן פעמיים).
+    if (AlarmService.running) {
+      scheduleRepeat(context)
+      return
+    }
     val callAt = VehicleDetectionStore.getEscalationFor(context)
     if (callAt > 0L && now > callAt + REPEAT_MAX_AFTER_CALL_MS) return
     when (VehicleDetectionStore.getEscalationState(context)) {
@@ -254,6 +271,7 @@ object EscalationScheduler {
   fun acknowledge(context: Context, fromUser: Boolean, via: String = "native") {
     cancelAlarm(context, broadcast(context, ACTION_URGENT, RC_URGENT))
     cancelAlarm(context, broadcast(context, ACTION_REPEAT, RC_REPEAT))
+    AlarmService.stop(context)
     cancelAlarm(context, broadcast(context, ACTION_COUNTDOWN, RC_COUNTDOWN))
     cancelAlarm(context, broadcast(context, ACTION_CALL, RC_CALL))
     val nm = NotificationManagerCompat.from(context)
@@ -325,6 +343,7 @@ object EscalationScheduler {
     }
     // מסמנים לפני החיוג, כדי שהמסלול השני (מסך/מעורר) לא יחייג שוב.
     VehicleDetectionStore.setEscalationState(context, VehicleDetectionStore.ESC_CALLED)
+    AlarmService.stop(context)
     restoreAlarmVolume(context)
     cancelAlarm(context, broadcast(context, ACTION_CALL, RC_CALL))
     NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
@@ -534,6 +553,7 @@ object EscalationScheduler {
       // מסך מלא מעל מסך הנעילה, כמו שעון מעורר או שיחה נכנסת.
       .setFullScreenIntent(activityPi, true)
       .setContentIntent(activityPi)
+      .setSilent(AlarmService.running)
       .addAction(0, "ראיתי — בטל שיחה", acknowledgeIntent(context))
     post(context, builder)
   }
@@ -549,6 +569,7 @@ object EscalationScheduler {
       .setAutoCancel(true)
       .addAction(0, "ראיתי, אני מטפל", acknowledgeIntent(context))
       .setContentIntent(tapToAcknowledgeIntent(context))
+      .setSilent(AlarmService.running)
     post(context, builder)
   }
 

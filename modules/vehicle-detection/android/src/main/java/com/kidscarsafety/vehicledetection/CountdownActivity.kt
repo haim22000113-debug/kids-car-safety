@@ -167,6 +167,8 @@ class CountdownActivity : Activity() {
   }
 
   private fun startAlarm() {
+    // שירות האזעקה כבר מנגן ומרטט - צליל שני יחד איתו רק היה מבלבל.
+    if (AlarmService.running) return
     try {
       val resId = resources.getIdentifier("warning_alarm", "raw", packageName)
       if (resId != 0) {
