@@ -42,6 +42,7 @@ object VehicleDetectionStore {
   private const val KEY_LAST_TRANSITION_AT = "last_transition_at"
   private const val KEY_LAST_TRANSITION_TYPE = "last_transition_type"
   private const val KEY_LAST_ALERT_AT = "last_alert_at"
+  private const val SAME_MOMENT_MS = 5_000L
   private const val KEY_LOW_BATTERY_WARNED_AT = "low_battery_warned_at"
 
   const val EVENT_ENTER = "ENTER_VEHICLE"
@@ -177,7 +178,11 @@ object VehicleDetectionStore {
      * בלי התנאי הזה, אזהרת שווא אחת משתיקה את האמיתית שאחריה.
      */
     val alertAt = p.getLong(KEY_LAST_ALERT_AT, 0L)
-    if (alertAt != 0L && enterAt >= alertAt) return false
+    // סובלנות של כמה שניות: יציאה וכניסה מגוגל מגיעות לפעמים באותה שנייה
+    // בדיוק (שוב 29.11, 11:24:33 ו-11:25:10), וזמן ההתרחשות של כל אחת מחושב
+    // בנפרד - הכניסה יכולה לצאת מילישניות "לפני" היציאה. בלי הסובלנות, אותו
+    // מקרה בדיוק שהתיקון נועד לו היה נופל בצד הלא נכון.
+    if (alertAt != 0L && enterAt >= alertAt - SAME_MOMENT_MS) return false
     return ackAt > enterAt && now - ackAt < window
   }
 
