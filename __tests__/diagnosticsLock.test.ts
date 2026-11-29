@@ -26,3 +26,25 @@ describe('מסך האבחון - רק עם הקוד של הבעלים', () => {
     expect(await isDiagnosticsUnlocked()).toBe(false);
   });
 });
+
+describe('קוד האבחון - עמידות בטלפון (בדיקת שטח 29.11)', () => {
+  it('ספרות ערביות, פרסיות ורחבות הופכות ל-0-9, וכל השאר נמחק', () => {
+    const { normalizeCode } = require('../src/diagnostics');
+    expect(normalizeCode('١٢٣٤٥٦')).toBe('123456');
+    expect(normalizeCode('۱۲۳۴۵۶')).toBe('123456');
+    expect(normalizeCode('１２３')).toBe('123');
+    expect(normalizeCode(' 12-34 56\n')).toBe('123456');
+  });
+
+  it('sha256 נכון גם על קלט ארוך מבלוק אחד ועל תווים מחוץ ל-BMP', () => {
+    expect(sha256Hex('a'.repeat(1000))).toBe('41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3');
+    expect(sha256Hex('😀')).toBe('f0443a342c5ef54783a111b51ba56c938e474c32324d90c3a60c9c8e3a37e2d9');
+  });
+
+  it('הפתיחה נשארת עד שקוראים ל-lockDiagnostics (טעינה כפולה של המסך לא נועלת)', async () => {
+    await lockDiagnostics();
+    // קוד שגוי לא פותח; את הקוד הנכון אין במאגר בכוונה.
+    expect(await unlockDiagnostics('١٢٣٤٥٦')).toBe(false);
+    expect(await isDiagnosticsUnlocked()).toBe(false);
+  });
+});

@@ -35,14 +35,12 @@ export default function Debug() {
   const [geofence, setGeofence] = useState(false);
   const [nativeHistory, setNativeHistory] = useState<vehicleDetection.NativeHistoryEntry[]>([]);
 
-  // קוד בכל כניסה: ביציאה מהמסך הוא ננעל שוב.
+  // קוד בכל כניסה: הנעילה קורית כשחוזרים למסך ההגדרות (ראה src/diagnostics.ts),
+  // לא ב-cleanup כאן - טעינה כפולה של המסך הייתה נועלת אותו מיד אחרי הקוד.
   useEffect(() => {
     void isDiagnosticsUnlocked().then((ok) => {
       if (!ok) router.replace('/settings');
     });
-    return () => {
-      void lockDiagnostics();
-    };
   }, []);
 
   const refresh = useCallback(async () => {

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Switch, Alert, Linking, Pressable, 
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
-import { DIAGNOSTICS_TAPS, unlockDiagnostics } from '../../src/diagnostics';
+import { DIAGNOSTICS_TAPS, lockDiagnostics, normalizeCode, unlockDiagnostics } from '../../src/diagnostics';
 import { shareLogReport } from '../../src/services/logReport';
 import { TextField } from '../../src/components/TextField';
 import { Button } from '../../src/components/Button';
@@ -83,6 +83,8 @@ export default function Settings() {
   useFocusEffect(
     useCallback(() => {
       load();
+      // חזרה להגדרות (גם ממסך האבחון) = מסך האבחון ננעל. כניסה הבאה: שוב קוד.
+      void lockDiagnostics();
     }, [load])
   );
 
@@ -101,7 +103,13 @@ export default function Settings() {
   };
 
   const submitCode = async () => {
-    if (await unlockDiagnostics(code)) {
+    let ok = false;
+    try {
+      ok = await unlockDiagnostics(code);
+    } catch {
+      ok = false;
+    }
+    if (ok) {
       setCodeVisible(false);
       router.push('/debug');
     } else {
@@ -507,7 +515,7 @@ export default function Settings() {
               style={[styles.codeInput, codeError ? styles.codeInputError : null]}
               value={code}
               onChangeText={(t) => {
-                setCode(t.replace(/[^0-9]/g, ''));
+                setCode(normalizeCode(t));
                 setCodeError(false);
               }}
               keyboardType="number-pad"

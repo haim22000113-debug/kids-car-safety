@@ -20,11 +20,34 @@ const CODE_HASH = '9d1213da748620646ac17563eeaca63ba15f49dbc9408075f83fb3a11a4bf
 /** כמה לחיצות על מספר הגרסה פותחות את חלון הקוד. */
 export const DIAGNOSTICS_TAPS = 7;
 
-export function isDiagnosticsCode(code: string): boolean {
-  return sha256Hex(SALT + code.trim()) === CODE_HASH;
+/**
+ * ספרות בלבד, וספרות ערביות/פרסיות (מקלדות מסוימות בסמסונג) הופכות ל-0-9.
+ * קודם השדה פשוט מחק כל תו שאינו 0-9, ואז הקוד נשאר קצר מדי.
+ */
+export function normalizeCode(raw: string): string {
+  let out = '';
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw.charCodeAt(i);
+    if (c >= 0x30 && c <= 0x39) out += raw[i];
+    else if (c >= 0x660 && c <= 0x669) out += String(c - 0x660); // ٠-٩
+    else if (c >= 0x6f0 && c <= 0x6f9) out += String(c - 0x6f0); // ۰-۹
+    else if (c >= 0xff10 && c <= 0xff19) out += String(c - 0xff10); // ０-９
+  }
+  return out;
 }
 
-/** פתוח רק עד היציאה ממסך האבחון. לא נשמר לדיסק. */
+export function isDiagnosticsCode(code: string): boolean {
+  return sha256Hex(SALT + normalizeCode(code)) === CODE_HASH;
+}
+
+/**
+ * פתוח רק עד החזרה למסך ההגדרות (שם נקרא lockDiagnostics בכל פעם שהמסך
+ * חוזר לפוקוס). לא נשמר לדיסק.
+ *
+ * קודם הנעילה הייתה ב-cleanup של מסך האבחון עצמו. אם המסך נטען פעמיים (ניווט
+ * או רינדור כפול), ה-cleanup של הטעינה הראשונה נעל, והשנייה החזירה להגדרות -
+ * הקוד הנכון "לא עבד".
+ */
 let sessionUnlocked = false;
 
 export async function isDiagnosticsUnlocked(): Promise<boolean> {
