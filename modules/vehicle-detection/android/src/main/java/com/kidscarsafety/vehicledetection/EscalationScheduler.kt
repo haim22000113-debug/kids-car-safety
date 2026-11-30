@@ -190,7 +190,7 @@ object EscalationScheduler {
     boostAlarmVolume(context)
     // השירות מנגן בלולאה ומציג התראה שקטה משלו. אם לא עלה - השיטה הקודמת:
     // התראה עם צליל שחוזרת כל 30 שניות (repeatAlarm בודק AlarmService.running).
-    if (!AlarmService.start(context)) postUrgentNotification(context)
+    if (!AlarmService.start(context)) alarmServiceFailed(context)
     VehicleDetectionStore.appendHistory(context, "ESC_ALARM")
     scheduleRepeat(context)
   }
@@ -217,14 +217,24 @@ object EscalationScheduler {
       .build()
   }
 
+  /**
+   * שירות האזעקה לא עלה (בדרך כלל: אנדרואיד חוסם שירות חזית מהרקע). מנגנים את
+   * הצליל ישירות (FallbackAlarmSound), כדי שהווילון לא ישתיק. רק אם גם זה נכשל -
+   * התראה עם צליל, כמו פעם.
+   */
+  fun alarmServiceFailed(context: Context) {
+    val sounding = FallbackAlarmSound.start(context)
+    postUrgentNotification(context, silent = sounding)
+  }
+
   /** ההתראה של שירות האזעקה: אותו טקסט וכפתורים, בלי צליל (השירות מנגן). */
   fun buildAlarmServiceNotification(context: Context): android.app.Notification {
     ensureChannel(context)
     return urgentBuilder(context).setSilent(true).setOngoing(true).setAutoCancel(false).build()
   }
 
-  private fun postUrgentNotification(context: Context) {
-    post(context, urgentBuilder(context))
+  private fun postUrgentNotification(context: Context, silent: Boolean = false) {
+    post(context, urgentBuilder(context).setSilent(silent))
   }
 
   private fun urgentBuilder(context: Context): NotificationCompat.Builder {
@@ -268,18 +278,25 @@ object EscalationScheduler {
    */
   fun repeatAlarm(context: Context) {
     val now = System.currentTimeMillis()
-    // שירות האזעקה מנגן ברצף - אין צורך לפרסם מחדש (וזה היה מנגן פעמיים).
-    if (AlarmService.running) {
+    // צליל רציף כבר מתנגן (שירות או גיבוי) - אין צורך לפרסם מחדש (וזה היה מנגן פעמיים).
+    if (AlarmService.soundActive) {
       scheduleRepeat(context)
       return
     }
     val callAt = VehicleDetectionStore.getEscalationFor(context)
     if (callAt > 0L && now > callAt + REPEAT_MAX_AFTER_CALL_MS) return
+    // הגיבוי נעצר (אנדרואיד סגר את התהליך)? המעורר הזה העיר אותו - מנגנים שוב.
     when (VehicleDetectionStore.getEscalationState(context)) {
-      VehicleDetectionStore.ESC_SCHEDULED -> postUrgentNotification(context)
+      VehicleDetectionStore.ESC_SCHEDULED -> postUrgentNotification(context, silent = FallbackAlarmSound.start(context))
       // מסך הספירה מנגן אזעקה משלו בלולאה. רק כשהוא לא מוצג - ההתראה.
-      VehicleDetectionStore.ESC_COUNTDOWN -> if (!CountdownActivity.visible) postCountdownNotification(context)
-      VehicleDetectionStore.ESC_ALERTED -> postUrgentNoContact(context)
+      VehicleDetectionStore.ESC_COUNTDOWN -> if (!CountdownActivity.visible) {
+        FallbackAlarmSound.start(context)
+        postCountdownNotification(context)
+      }
+      VehicleDetectionStore.ESC_ALERTED -> {
+        FallbackAlarmSound.start(context)
+        postUrgentNoContact(context)
+      }
       else -> return
     }
     scheduleRepeat(context)
@@ -587,7 +604,7 @@ object EscalationScheduler {
       // מסך מלא מעל מסך הנעילה, כמו שעון מעורר או שיחה נכנסת.
       .setFullScreenIntent(activityPi, true)
       .setContentIntent(activityPi)
-      .setSilent(AlarmService.running)
+      .setSilent(AlarmService.soundActive)
       .addAction(0, "ראיתי — בטל שיחה", acknowledgeIntent(context))
     post(context, builder)
   }
@@ -603,7 +620,7 @@ object EscalationScheduler {
       .setAutoCancel(true)
       .addAction(0, "ראיתי, אני מטפל", acknowledgeIntent(context))
       .setContentIntent(tapToAcknowledgeIntent(context))
-      .setSilent(AlarmService.running)
+      .setSilent(AlarmService.soundActive)
     post(context, builder)
   }
 

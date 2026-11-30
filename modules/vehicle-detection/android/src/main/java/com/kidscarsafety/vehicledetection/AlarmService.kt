@@ -90,7 +90,12 @@ class AlarmService : Service() {
       }
     }
 
+    /** צליל אזעקה מתנגן עכשיו - מהשירות או מהגיבוי (FallbackAlarmSound). */
+    val soundActive: Boolean
+      get() = running || FallbackAlarmSound.playing
+
     fun stop(context: Context) {
+      FallbackAlarmSound.stop()
       try {
         context.stopService(Intent(context, AlarmService::class.java))
       } catch (e: Exception) {
@@ -127,8 +132,11 @@ class AlarmService : Service() {
     } catch (e: Exception) {
       VehicleDetectionStore.appendHistory(this, "ALARM_SERVICE_FAIL", e.javaClass.simpleName)
       stopSelf()
+      // start() כבר החזיר true, ולכן postUrgent לא הפעיל גיבוי. מפעילים כאן.
+      if (!isTest && !running) EscalationScheduler.alarmServiceFailed(this)
       return START_NOT_STICKY
     }
+    if (!isTest && !running) VehicleDetectionStore.appendHistory(this, "ALARM_SERVICE_OK")
     val alreadyPlaying = running || testing
     // אזעקה אמיתית שמגיעה באמצע בדיקה הופכת אותה לאמיתית: תקרת הזמן המלאה.
     handler.removeCallbacksAndMessages(null)
