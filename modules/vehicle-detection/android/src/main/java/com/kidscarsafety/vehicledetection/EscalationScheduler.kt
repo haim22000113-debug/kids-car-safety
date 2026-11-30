@@ -54,7 +54,7 @@ object EscalationScheduler {
   const val NOTIFICATION_ID = 4712
   private const val TEST_NOTIFICATION_ID = 4714
   /** כמה זמן עוצמת האזעקות נשארת על מקסימום בבדיקה - קצת יותר מאורך הצליל. */
-  private const val TEST_VOLUME_HOLD_MS = 14_000L
+  private const val TEST_VOLUME_HOLD_MS = 20_000L
   private const val CHANNEL_ID = "escalation-v1"
 
   private const val RC_COUNTDOWN = 101
@@ -193,6 +193,28 @@ object EscalationScheduler {
     if (!AlarmService.start(context)) postUrgentNotification(context)
     VehicleDetectionStore.appendHistory(context, "ESC_ALARM")
     scheduleRepeat(context)
+  }
+
+  private const val TEST_BODY =
+    "זו רק בדיקה, אין שום דבר לעשות. כך תישמע האזעקה אם לא תאשר שראית את ההתראה אחרי יציאה מהרכב. " +
+      "נסה להוריד את וילון ההתראות או לנעול את המסך - הצליל ממשיך."
+
+  /** ההתראה של אזעקת הבדיקה: בלי "ראיתי" (שהיה נרשם כאישור אמיתי), רק "עצור בדיקה". */
+  fun buildTestAlarmNotification(context: Context): android.app.Notification {
+    ensureChannel(context)
+    val stop = AlarmService.stopTestIntent(context)
+    return NotificationCompat.Builder(context, CHANNEL_ID)
+      .setSmallIcon(smallIcon(context))
+      .setContentTitle("בדיקה: כך תישמע האזעקה")
+      .setContentText(TEST_BODY)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(TEST_BODY))
+      .setPriority(NotificationCompat.PRIORITY_MAX)
+      .setCategory(NotificationCompat.CATEGORY_ALARM)
+      .setSilent(true)
+      .setOngoing(true)
+      .addAction(0, "עצור בדיקה", stop)
+      .setContentIntent(stop)
+      .build()
   }
 
   /** ההתראה של שירות האזעקה: אותו טקסט וכפתורים, בלי צליל (השירות מנגן). */
@@ -470,7 +492,19 @@ object EscalationScheduler {
       // "נא לא להפריע" יכול לחסום שינוי עוצמה - הבדיקה תראה את זה.
     }
 
-    val body = "זו רק בדיקה, אין שום דבר לעשות. כך תישמע האזעקה אם לא תאשר שראית את ההתראה אחרי יציאה מהרכב."
+    // הבדיקה מנגנת בדיוק כמו האזעקה האמיתית: משירות האזעקה, ולא כצליל של התראה
+    // (שאנדרואיד עוצר בהורדת הווילון). רק אם השירות לא עלה - ההתראה הישנה.
+    if (AlarmService.startTest(context, TEST_VOLUME_HOLD_MS)) {
+      VehicleDetectionStore.appendHistory(context, "TEST_ALARM")
+      return mapOf(
+        "notificationsEnabled" to notificationsEnabled,
+        "channelBlocked" to channelBlocked,
+        "dndOn" to dndOn,
+        "alarmVolumeBefore" to before,
+        "alarmVolumeMax" to max
+      )
+    }
+    val body = TEST_BODY
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon(context))
       .setContentTitle("בדיקה: כך תישמע האזעקה")
