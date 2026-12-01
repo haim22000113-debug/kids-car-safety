@@ -46,6 +46,14 @@ jobs:
       - name: Tests
         run: npm test -- --ci
 
+      # מספר גרסה פנימי שעולה בכל בנייה. בדיקת שטח 1.12: הבעלים פתח בכל "עדכון"
+      # קובץ ישן מתיקיית ההורדות, ואנדרואיד התקין אותו בשקט על החדש - כי לכולם
+      # היה אותו versionCode. עם מספר עולה, אנדרואיד מסרב להתקין קובץ ישן על חדש.
+      # רק לבנייה הזו (לא נשמר במאגר). בנייה לחנות מקבלת מספר משלה מ-EAS.
+      - name: Unique versionCode per build
+        run: |
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json','utf8'));j.expo.android.versionCode=1000+Number(process.env.GITHUB_RUN_NUMBER);fs.writeFileSync('app.json',JSON.stringify(j,null,2));console.log('versionCode',j.expo.android.versionCode)"
+
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
 
