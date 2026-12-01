@@ -67,6 +67,8 @@ jobs:
         working-directory: android
         env:
           EXPO_PUBLIC_DIAGNOSTICS: '1'
+          # מוצג בשורת הגרסה בהגדרות, כדי לדעת בדיוק איזו בנייה מותקנת בטלפון.
+          EXPO_PUBLIC_BUILD_ID: ${{ github.sha }}
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
       - name: Rename APK

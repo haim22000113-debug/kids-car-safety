@@ -49,6 +49,7 @@ export function isDiagnosticsCode(code: string): boolean {
  * הקוד הנכון "לא עבד".
  */
 let sessionUnlocked = false;
+let unlockedAt = 0;
 
 export async function isDiagnosticsUnlocked(): Promise<boolean> {
   return sessionUnlocked;
@@ -58,7 +59,20 @@ export async function isDiagnosticsUnlocked(): Promise<boolean> {
 export async function unlockDiagnostics(code: string): Promise<boolean> {
   if (!isDiagnosticsCode(code)) return false;
   sessionUnlocked = true;
+  unlockedAt = Date.now();
   return true;
+}
+
+/**
+ * נקרא כשמסך ההגדרות חוזר לפוקוס. לא נועל בשניות הראשונות אחרי קוד נכון: אם
+ * סגירת חלון הקוד או המעבר למסך האבחון מפעילים פוקוס רגעי על ההגדרות, הנעילה
+ * הייתה מחזירה את ההורה להגדרות מיד אחרי קוד נכון.
+ */
+export const RELOCK_GRACE_MS = 3000;
+
+export async function relockAfterVisit(now: number = Date.now()): Promise<void> {
+  if (sessionUnlocked && now - unlockedAt < RELOCK_GRACE_MS) return;
+  await lockDiagnostics();
 }
 
 export async function lockDiagnostics(): Promise<void> {

@@ -3,7 +3,10 @@ import { View, Text, StyleSheet, ScrollView, Switch, Alert, Linking, Pressable, 
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
-import { DIAGNOSTICS_TAPS, lockDiagnostics, normalizeCode, unlockDiagnostics } from '../../src/diagnostics';
+import { DIAGNOSTICS_TAPS, normalizeCode, relockAfterVisit, unlockDiagnostics } from '../../src/diagnostics';
+
+/** איזו בנייה מותקנת (7 תווים מהקומיט). מוגדר רק בבנייה של GitHub. */
+const BUILD_ID = (process.env.EXPO_PUBLIC_BUILD_ID ?? '').slice(0, 7);
 import { shareLogReport } from '../../src/services/logReport';
 import { TextField } from '../../src/components/TextField';
 import { Button } from '../../src/components/Button';
@@ -84,22 +87,28 @@ export default function Settings() {
     useCallback(() => {
       load();
       // חזרה להגדרות (גם ממסך האבחון) = מסך האבחון ננעל. כניסה הבאה: שוב קוד.
-      void lockDiagnostics();
+      void relockAfterVisit();
     }, [load])
   );
 
-  /** 7 לחיצות רצופות (בהפרש של עד 1.5 שניות) על מספר הגרסה פותחות את חלון הקוד. */
+  const openCodePrompt = () => {
+    versionTaps.current.count = 0;
+    setCode('');
+    setCodeError(false);
+    setCodeVisible(true);
+  };
+
+  /**
+   * 7 לחיצות רצופות (בהפרש של עד 1.5 שניות) על מספר הגרסה פותחות את חלון הקוד.
+   * גם לחיצה ארוכה (2.5 שניות) - בבדיקת שטח 1.12 שבע הלחיצות לא פתחו את החלון
+   * בטלפון של הבעלים, ולחיצה ארוכה לא תלויה בקצב.
+   */
   const onVersionTap = () => {
     const now = Date.now();
     const taps = versionTaps.current;
     taps.count = now - taps.at < 1500 ? taps.count + 1 : 1;
     taps.at = now;
-    if (taps.count >= DIAGNOSTICS_TAPS) {
-      taps.count = 0;
-      setCode('');
-      setCodeError(false);
-      setCodeVisible(true);
-    }
+    if (taps.count >= DIAGNOSTICS_TAPS) openCodePrompt();
   };
 
   const submitCode = async () => {
@@ -500,9 +509,10 @@ export default function Settings() {
         </Card>
 
         {/* 7 לחיצות כאן = כניסה למסך האבחון (עם קוד). בלי שום רמז במסך. */}
-        <Pressable onPress={onVersionTap} hitSlop={12}>
+        <Pressable onPress={onVersionTap} onLongPress={openCodePrompt} delayLongPress={2500} hitSlop={16}>
           <Text style={styles.versionText}>
             Little Shield · גרסה {Constants.expoConfig?.version ?? '—'}
+            {BUILD_ID ? ` (${BUILD_ID})` : ''}
           </Text>
         </Pressable>
       </ScrollView>
