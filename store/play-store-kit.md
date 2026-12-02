@@ -52,7 +52,7 @@ Little Shield עוזרת להורים לעצור לרגע ולבדוק שכל ה
 - באנר (Feature graphic): `store/graphics/feature-graphic-1024x500.png`
 - צילומי מסך לטלפון: `store/graphics/screenshot-1.png` עד `screenshot-4.png`
 
-**קטגוריה:** Parenting (הורות). **אימייל ליצירת קשר:** hasivapkoha2027@gmail.com
+**קטגוריה:** Parenting (הורות). **אימייל ליצירת קשר:** hashivapkoha2027@gmail.com
 
 ---
 
