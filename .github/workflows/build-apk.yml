@@ -13,12 +13,18 @@ on:
   push:
     branches: [claude/kids-car-safety-hpvwkp]
   workflow_dispatch:
+    inputs:
+      r8:
+        description: 'בניית ניסיון עם R8 (כיווץ קוד). מתפרסמת ל-apk-r8-test, לא ל-apk-latest.'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: build-apk-${{ github.ref }}
+  # בניית R8 ובנייה רגילה לא מבטלות זו את זו.
+  group: build-apk-${{ github.ref }}-${{ inputs.r8 == true }}
   cancel-in-progress: true
 
 jobs:
@@ -57,6 +63,25 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
 
+      # דרישת Play עד 15.2.2027: אופטימיזציה של DEX (R8). קודם בניית ניסיון נפרדת
+      # שנבדקת במכשיר, ורק אחרי שכל שרשרת האזהרה עובדת - להפעיל בבנייה הרגילה.
+      # שם המאפיין משתנה בין גרסאות התבנית של Expo, אז מחפשים מה קיים בפועל.
+      - name: Enable R8 (test build only)
+        if: ${{ inputs.r8 == true }}
+        working-directory: android
+        run: |
+          grep -n "Minify\|Proguard\|minifyEnabled" app/build.gradle || true
+          if grep -q "android.enableMinifyInReleaseBuilds" app/build.gradle; then
+            PROP=android.enableMinifyInReleaseBuilds
+          elif grep -q "android.enableProguardInReleaseBuilds" app/build.gradle; then
+            PROP=android.enableProguardInReleaseBuilds
+          else
+            echo "::error::לא נמצא מאפיין minify בתבנית"; exit 1
+          fi
+          echo >> gradle.properties
+          echo "$PROP=true" >> gradle.properties
+          echo "הופעל: $PROP=true"
+
       # בריצה הראשונה הבנייה נתקעה על OutOfMemoryError: Metaspace של
       # תהליך הקומפילציה של Kotlin (ברירת המחדל של prebuild היא 512MB).
       # לשרת של GitHub יש 16GB, אז מגדילים.
@@ -76,8 +101,15 @@ jobs:
         env:
           EXPO_PUBLIC_DIAGNOSTICS: '1'
           # מוצג בשורת הגרסה בהגדרות, כדי לדעת בדיוק איזו בנייה מותקנת בטלפון.
-          EXPO_PUBLIC_BUILD_ID: ${{ github.sha }}
+          EXPO_PUBLIC_BUILD_ID: ${{ inputs.r8 == true && format('r8-{0}', github.sha) || github.sha }}
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      # מוודאים ש-R8 באמת רץ (קובץ mapping נוצר) ומדפיסים את גודל ה-DEX.
+      - name: Verify R8 ran
+        if: ${{ inputs.r8 == true }}
+        run: |
+          ls -la android/app/build/outputs/mapping/release/mapping.txt
+          unzip -l android/app/build/outputs/apk/release/app-release.apk | grep '\.dex$'
 
       - name: Rename APK
         run: |
@@ -96,9 +128,15 @@ jobs:
         # create, וכש-GitHub החזיר 502 באמצע (קרה פעמיים ברצף) הקישור וה-QR
         # נשארו שבורים עד הבנייה הבאה. עכשיו: יוצרים רק אם אין, מחליפים את
         # הקובץ במקום, ומנסים שוב כמה פעמים על תקלות שרת זמניות.
+          R8: ${{ inputs.r8 == true }}
         run: |
-          TAG=apk-latest
-          TITLE="Little Shield APK (${GITHUB_SHA::7})"
+          if [ "$R8" = "true" ]; then
+            TAG=apk-r8-test
+            TITLE="Little Shield R8 TEST (${GITHUB_SHA::7})"
+          else
+            TAG=apk-latest
+            TITLE="Little Shield APK (${GITHUB_SHA::7})"
+          fi
           NOTES="נבנה מהענף ${GITHUB_REF_NAME}, קומיט ${GITHUB_SHA::7}."
           retry() {
             for i in 1 2 3 4 5; do
@@ -128,6 +166,7 @@ jobs:
       # עותק במאגר הציבורי little-shield-download, כדי שה-QR יעבוד בלי התחברות.
       # מדלג בשקט אם עוד לא הוגדר הסוד.
       - name: Publish to public download repo
+        if: ${{ inputs.r8 != true }}
         env:
           GH_TOKEN: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
           PUBLIC_REPO: ${{ github.repository_owner }}/little-shield-download

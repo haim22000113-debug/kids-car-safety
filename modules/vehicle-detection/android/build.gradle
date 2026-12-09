@@ -35,6 +35,8 @@ android {
 
   defaultConfig {
     minSdkVersion 24
+    // שומר על כל מחלקות המודול כש-R8 פעיל בבנייה של האפליקציה. ראה proguard-rules.pro.
+    consumerProguardFiles 'proguard-rules.pro'
   }
 }
 

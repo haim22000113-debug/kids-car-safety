@@ -627,6 +627,11 @@ USE_FULL_SCREEN_INTENT באנדרואיד 14+), המעורר עדיין מתקש
   לפני החנות: להפעיל `enableMinifyInReleaseBuilds` (+`shrinkResources`) דרך
   `expo-build-properties`, ו**לבדוק במכשיר את כל שרשרת האזהרה** (מקלטים במניפסט, מודולי Expo
   ו-Play Services יכולים להישבר מ-R8). זיכרון (P90 RSS+swap): לבדוק ב-Android vitals אחרי פרסום.
+  **בניית ניסיון נפרדת (9.12):** `build-apk.yml` ידנית עם `r8=true` → מתפרסמת ל-`apk-r8-test`
+  (לא נוגעת ב-`apk-latest`), שורת הגרסה מראה `r8-xxxx`, והבנייה נכשלת אם לא נוצר `mapping.txt`.
+  כללי keep למודול: `modules/vehicle-detection/android/proguard-rules.pro` (כל החבילה).
+  להפעיל בבנייה הרגילה רק אחרי בדיקה במכשיר: זיהוי, אזהרה, אזעקה+וילון, ספירה, "ראיתי", בדיקת הגנה,
+  בלוטות', מסך אבחון, "שלח דיווח".
 - **ערכת חנות מוכנה:** `store/play-store-kit.md` (שם, תיאורים, תשובות לטפסים, הודעת בודקים)
   ו-`store/graphics/` (אייקון 512, באנר 1024x500, 4 צילומי מסך עם כיתוב). צילומי המסך
   מתצוגת web עם `EXPO_PUBLIC_STORE_DEMO=1` (מציג "הגנה פעילה" רק ב-web) ואז
