@@ -36,7 +36,7 @@
 - אין תיקיות `android/` ו-`ios/` — managed workflow, prebuild קורה ב-EAS.
   **אל תריץ `expo prebuild` בתיקיית הפרויקט** — זה ייצור אותן ויחליף את
   אופן הבנייה ב-EAS.
-- `npm test` — 162 בדיקות עוברות. `npx tsc --noEmit` נקי.
+- `npm test` — 164 בדיקות עוברות. `npx tsc --noEmit` נקי.
 
 ## הבלוקר שהיה — נפתר, בנייה עוברת
 
@@ -416,7 +416,7 @@ app/                       מסכים (Expo Router).
 
 ## בדיקות
 
-`npm test` — 162 בדיקות שמכסות את תרחישי הבטיחות (נסיעה מלאה, אין תגובה,
+`npm test` — 164 בדיקות שמכסות את תרחישי הבטיחות (נסיעה מלאה, אין תגובה,
 הליכה ברגל שאסור שתייצר אזהרה, חידוש נסיעה, ושרידות אזהרה לסגירת האפליקציה).
 `npx tsc --noEmit` צריך לעבור נקי על `app/` ו-`src/`. שגיאות בקבצי
 `__tests__` על טיפוסי jest אינן חוסמות.
@@ -614,6 +614,9 @@ USE_FULL_SCREEN_INTENT באנדרואיד 14+), המעורר עדיין מתקש
   (הטקסט ב-`store/privacy-policy.txt`). מייל ליצירת קשר: hashivapkoha2027@gmail.com (עם h אחרי ה-s; עד 2.12 נכתב בטעות בלי) — מייל ייעודי
   שהבעלים פתח לאפליקציה (29.11). **לא** להשתמש במייל הפרטי שלו. האפליקציה לא מבצעת אף פנייה לרשת
   (נבדק: אין fetch, push token או SDK אנליטיקס) — אם זה משתנה, המדיניות חייבת להשתנות.
+  **9.12:** נמצא ש-`expo-updates` היה מוגדר עם `updates.url` ובדק עדכונים מול השרת של Expo
+  בכל פתיחה. כובה (`enabled: false`, `checkAutomatically: NEVER`); `__tests__/noNetwork.test.ts`
+  נועל את זה ואת היעדר fetch/XHR/axios. טופס "אבטחת נתונים" ב-Play: "לא אוספת ולא משתפת".
 - **AAB:** פרופיל `production` ב-eas.json (`app-bundle`, `autoIncrement`,
   `appVersionSource: remote`). מפתח החתימה מנוהל ב-EAS. הבנייה הראשונה מהמחשב של
   הבעלים: `eas build -p android --profile production`. מסך האבחון מוסתר בכל בנייה
