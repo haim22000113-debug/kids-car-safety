@@ -1,0 +1,97 @@
+מדיניות פרטיות - Little Shield
+
+עודכן לאחרונה: 9 בדצמבר 2026
+
+בקצרה: כל המידע שאתם מזינים לאפליקציה, וכל נתוני המיקום והתנועה, נשמרים בטלפון שלכם בלבד. לאפליקציה אין שרת, אין חשבון משתמש, ואין שום שליחה של מידע אלינו או לצד שלישי.
+
+מה האפליקציה עושה
+
+Little Shield עוזרת להורים לזכור לבדוק שכל הילדים יצאו מהרכב. כשהטלפון מזהה שיצאתם מהרכב, האפליקציה שואלת "בדקת שכל הילדים יצאו מהרכב?", ואם אין תגובה היא מצלצלת, ובסוף יכולה להתקשר לאיש קשר שבחרתם.
+
+האפליקציה אינה יודעת אם ילד נמצא ברכב, והיא אינה תחליף לבדיקה של ההורה. היא שכבת ביטחון נוספת בלבד.
+
+איזה מידע נשמר, ואיפה
+
+• שמות הילדים ושם ההורה - לצורך ברכות והודעות אישיות. נשמרים בטלפון בלבד.
+
+• איש קשר לחירום (שם ומספר טלפון) - כדי להתקשר אליו אם אין תגובה לאזהרות. נשמר בטלפון בלבד.
+
+• מיקום - כדי לזהות מתי נסיעה מתחילה ומתי הרכב עוצר. נבדק בטלפון בלבד, נשמרות רק הדגימות האחרונות בזיכרון, ואינו נשמר ביומנים.
+
+• זיהוי תנועה (שירות של גוגל במכשיר) - כדי לזהות כניסה ויציאה מרכב.
+
+• הרכב בבלוטות' (רשות) - אם בחרתם את הרכב, נשמרים שמו וכתובת הבלוטות' שלו, בטלפון בלבד, כדי לדעת מתי הטלפון מתנתק מהרכב. האפליקציה לא סורקת ולא מתחברת לשום מכשיר.
+
+• היסטוריית נסיעות ויומן אבחון - זמנים וסוגי אירועים, בלי מיקומים. נשמרים בטלפון בלבד.
+
+שיתוף מידע
+
+האפליקציה לא שולחת שום מידע לשום מקום, ואינה משתמשת בשירותי פרסום או אנליטיקס. המקרים היחידים שבהם מידע יוצא מהטלפון הם פעולות שלכם או שיחה שביקשתם:
+
+• שיחה לאיש הקשר - אם הגדרתם איש קשר ולא אישרתם שראיתם את האזהרות, הטלפון מתקשר אליו דרך חברת הסלולר שלכם, כמו כל שיחה רגילה.
+
+• "שתף יומן" - אם תבחרו לשתף את יומן האבחון, הוא יישלח רק למי שתבחרו, באפליקציה שתבחרו.
+
+הרשאות
+
+• מיקום, כולל ברקע - לזיהוי נסיעה ועצירה גם כשהאפליקציה סגורה.
+
+• זיהוי פעילות גופנית - לזיהוי כניסה ויציאה מרכב.
+
+• התראות, אזעקות מדויקות ומסך מלא - כדי שהאזהרה תגיע בזמן ותישמע גם כשהטלפון נעול.
+
+• חיוג - לשיחה לאיש הקשר.
+
+• מכשירים בקרבת מקום (רשות) - רק כדי לבחור את הרכב מבין מכשירי הבלוטות' שכבר מוכרים לטלפון.
+
+• פעולה ברקע ללא הגבלה - כדי שחיסכון הסוללה לא יעכב אזהרה.
+
+אפשר לבטל כל הרשאה בכל רגע בהגדרות הטלפון. בלי חלק מההרשאות ההגנה האוטומטית תהיה מוגבלת.
+
+מחיקת מידע
+
+מחיקת האפליקציה מוחקת את כל המידע שלה מהטלפון. אין לנו עותק של שום מידע, ולכן אין מה למחוק אצלנו.
+
+ילדים
+
+האפליקציה מיועדת להורים ולמבוגרים, לא לשימוש של ילדים.
+
+יצירת קשר
+
+שאלות על הפרטיות: hashivapkoha2027@gmail.com
+
+Privacy Policy - Little Shield
+
+Last updated: December 9, 2026
+
+In short: everything you enter into the app, and all location and motion data, stays on your phone only. The app has no server and no user account, and sends no data to us or to any third party.
+
+What is stored
+
+• Children's names and the parent's name, for personal messages. On the phone only.
+
+• An emergency contact (name and phone number), to call if warnings get no response. On the phone only.
+
+• Location, to detect when a drive starts and when the car stops. Processed on the phone only, never written to logs.
+
+• Activity recognition (an on-device Google service), to detect getting in and out of a car.
+
+• Your car's Bluetooth (optional): if you choose your car, its name and Bluetooth address are stored on the phone only, to notice when the phone disconnects from it. The app does not scan for or connect to any device.
+
+• Trip history and a diagnostics log: times and event types, no locations. On the phone only.
+
+Sharing
+
+The app sends no data anywhere and uses no advertising or analytics services. Data leaves the phone only through your own actions: a call to your emergency contact (placed through your carrier, like any call), or the "share log" button, which sends the diagnostics log only to the recipient you choose.
+
+Deleting data
+
+Uninstalling the app deletes all of its data. We hold no copy of any data.
+
+Children
+
+The app is intended for parents and adults, not for use by children.
+
+Contact
+
+Privacy questions: hashivapkoha2027@gmail.com
