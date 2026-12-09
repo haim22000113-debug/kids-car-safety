@@ -58,7 +58,7 @@ Little Shield עוזרת להורים לעצור לרגע ולבדוק שכל ה
 
 ## 2. תוכן האפליקציה (App content)
 
-**מדיניות פרטיות:** הקישור הציבורי (יוגדר אחרי שעמוד המדיניות יעלה לאוויר).
+**מדיניות פרטיות:** https://docs.google.com/document/d/1p3qr7fUTkYcL2jsR5aPZaHIFnaJVS3USzI-My6djvGk/edit?usp=drivesdk
 
 **גישה לאפליקציה (App access):** All functionality is available without special access.
 (אין התחברות או חשבון.)

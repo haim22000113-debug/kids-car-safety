@@ -607,8 +607,11 @@ USE_FULL_SCREEN_INTENT באנדרואיד 14+), המעורר עדיין מתקש
 
 ## פרסום ב-Google Play (התחיל 23.11.2026)
 
-- **מדיניות פרטיות:** `docs/privacy-policy.html` (עברית + אנגלית). מתארחת ב-GitHub
-  Pages מתיקיית `docs`. מייל ליצירת קשר: hashivapkoha2027@gmail.com (עם h אחרי ה-s; עד 2.12 נכתב בטעות בלי) — מייל ייעודי
+- **מדיניות פרטיות:** `docs/privacy-policy.html` (עברית + אנגלית). **הקישור הציבורי ב-Play**
+  (9.12): Google Doc בחשבון האפליקציה, "כל מי שיש לו את הקישור — צופה":
+  https://docs.google.com/document/d/1p3qr7fUTkYcL2jsR5aPZaHIFnaJVS3USzI-My6djvGk/edit?usp=drivesdk
+  (המאגר פרטי, אז GitHub Pages לא זמין). **כל שינוי במדיניות — לעדכן גם את המסמך**
+  (הטקסט ב-`store/privacy-policy.txt`). מייל ליצירת קשר: hashivapkoha2027@gmail.com (עם h אחרי ה-s; עד 2.12 נכתב בטעות בלי) — מייל ייעודי
   שהבעלים פתח לאפליקציה (29.11). **לא** להשתמש במייל הפרטי שלו. האפליקציה לא מבצעת אף פנייה לרשת
   (נבדק: אין fetch, push token או SDK אנליטיקס) — אם זה משתנה, המדיניות חייבת להשתנות.
 - **AAB:** פרופיל `production` ב-eas.json (`app-bundle`, `autoIncrement`,
