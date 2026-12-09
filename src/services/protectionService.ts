@@ -443,12 +443,23 @@ let engineReady: Promise<void> | null = null;
  */
 export function ensureEngineReady(): Promise<void> {
   if (!engineReady) {
-    engineReady = (async () => {
+    const attempt = (async () => {
       await loadPersistedEvents();
       tripStateService.setHandlers(handlers);
       tripStateService.setTickContext(motionTickContext);
       await tripStateService.hydrate();
     })();
+    engineReady = attempt;
+    /**
+     * כישלון אחד לא נשמר לתמיד. בלי זה, אם הטעינה נכשלה פעם אחת (למשל קריאת
+     * דיסק מיד אחרי הפעלת הטלפון), כל ריצה של משימת המיקום חיכתה להבטחה שכבר
+     * נכשלה - והגיבוי לפי מיקום היה מת עד סגירת התהליך. בדיקת שטח 9.12: אחרי
+     * הפעלת הטלפון לא נרשם אף מיקום במשך שעות, בזמן שמעקב המיקום "פעיל".
+     */
+    attempt.catch((error) => {
+      if (engineReady === attempt) engineReady = null;
+      logEvent(TripEventName.PERMISSION_CHANGED, `טעינת המנוע נכשלה: ${String(error)}`);
+    });
   }
   return engineReady;
 }

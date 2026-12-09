@@ -73,6 +73,11 @@ export async function recordLocationTime(timestamp: number): Promise<void> {
   await setItem(StorageKeys.LAST_LOCATION_AT, timestamp);
 }
 
+/** הזמן האחרון שנרשם על ידי משימת הרקע (בלי הדגימה שבזיכרון). */
+export async function getStoredLocationTime(): Promise<number | null> {
+  return (await getItem<number>(StorageKeys.LAST_LOCATION_AT)) ?? null;
+}
+
 async function getLastLocationAt(): Promise<number | null> {
   const stored = await getItem<number>(StorageKeys.LAST_LOCATION_AT);
   const inMemory = getLastSample()?.timestamp ?? null;

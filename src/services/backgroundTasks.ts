@@ -7,6 +7,7 @@ import {
   toGeoPoint,
   getSamples,
   recordLocationTime,
+  getStoredLocationTime,
 } from './locationService';
 import * as tripStateService from './tripStateService';
 import * as protectionService from './protectionService';
@@ -25,49 +26,79 @@ import { config } from '../config';
  */
 
 TaskManager.defineTask(LOCATION_TASK, async ({ data, error }) => {
-  await protectionService.ensureEngineReady();
-
   if (error) {
     logEvent(TripEventName.PERMISSION_CHANGED, `location task error: ${error.message}`);
     return;
   }
 
-  /**
-   * בודקים כאן אם המודול הנייטיב רשם יציאה מרכב, ולא רק בפתיחת האפליקציה.
-   *
-   * זו החוליה שסוגרת את הפער הכי מסוכן במערכת. המודול הנייטיב מזהה יציאה
-   * מרכב ושולח את האזהרה הראשונה בעצמו — אבל את שרשרת ההסלמה מתזמן
-   * ה-JavaScript, והוא לא רץ באותו רגע. עד עכשיו האירוע נקרא רק כשההורה
-   * פתח את האפליקציה; הורה שראה את ההתראה הראשונה והתעלם ממנה לא היה
-   * מקבל אף אזהרה נוספת לעולם.
-   *
-   * משימת המיקום רצה כל עוד ההגנה דלוקה, גם כשהאפליקציה סגורה, ולכן היא
-   * המקום הנכון לאסוף את האירוע ולהתחיל את ההסלמה.
-   */
-  await protectionService.consumePendingVehicleEvent();
-
   const payload = data as { locations?: Location.LocationObject[] } | undefined;
   const locations = payload?.locations ?? [];
 
-  for (const location of locations) {
-    const point = toGeoPoint(location);
-    pushSample(point);
-    await tripStateService.onLocation(point, getSamples());
-  }
+  /**
+   * קודם רושמים שהגיע מיקום, ורק אחר כך מעבדים. בדיקת שטח 9.12: "מיקום אחרון
+   * לפני 160 דקות" - ולא היה אפשר לדעת אם המיקום לא הגיע, או שהגיע והעיבוד
+   * נכשל לפני שנרשם. עכשיו הזמן נרשם תמיד, וחזרה אחרי שתיקה ארוכה נרשמת ביומן.
+   */
   if (locations.length > 0) {
-    await recordLocationTime(locations[locations.length - 1].timestamp);
-    // בשביל זיהוי "שיהוק" של גוגל בצד הנייטיב. ראה movementEvidence.ts.
-    const now = Date.now();
-    vehicleDetection.setMovementEvidence(
-      movingSince(getSamples(), now) ?? 0,
-      now,
-      config.HICCUP_CONTINUOUS_DRIVING_MINUTES * 60_000
-    );
+    const previous = await getStoredLocationTime().catch(() => null);
+    const latest = locations[locations.length - 1].timestamp;
+    await recordLocationTime(latest).catch(() => {});
+    if (previous && latest - previous > config.LOCATION_STALE_SECONDS * 1000) {
+      logEvent(
+        TripEventName.PERMISSION_CHANGED,
+        `מיקום חזר להגיע אחרי ${Math.round((latest - previous) / 60_000)} דקות`
+      );
+    }
   }
 
-  // מקדם מעברים שתלויים רק בזמן שעבר. בהקשר רקע אין טיימר שירוץ.
-  await tripStateService.tick();
+  try {
+    await protectionService.ensureEngineReady();
+
+    /**
+     * בודקים כאן אם המודול הנייטיב רשם יציאה מרכב, ולא רק בפתיחת האפליקציה.
+     *
+     * זו החוליה שסוגרת את הפער הכי מסוכן במערכת. המודול הנייטיב מזהה יציאה
+     * מרכב ושולח את האזהרה הראשונה בעצמו — אבל את שרשרת ההסלמה מתזמן
+     * ה-JavaScript, והוא לא רץ באותו רגע. עד עכשיו האירוע נקרא רק כשההורה
+     * פתח את האפליקציה; הורה שראה את ההתראה הראשונה והתעלם ממנה לא היה
+     * מקבל אף אזהרה נוספת לעולם.
+     *
+     * משימת המיקום רצה כל עוד ההגנה דלוקה, גם כשהאפליקציה סגורה, ולכן היא
+     * המקום הנכון לאסוף את האירוע ולהתחיל את ההסלמה.
+     */
+    await protectionService.consumePendingVehicleEvent();
+
+    for (const location of locations) {
+      const point = toGeoPoint(location);
+      pushSample(point);
+      await tripStateService.onLocation(point, getSamples());
+    }
+    if (locations.length > 0) {
+      // בשביל זיהוי "שיהוק" של גוגל בצד הנייטיב. ראה movementEvidence.ts.
+      const now = Date.now();
+      vehicleDetection.setMovementEvidence(
+        movingSince(getSamples(), now) ?? 0,
+        now,
+        config.HICCUP_CONTINUOUS_DRIVING_MINUTES * 60_000
+      );
+    }
+
+    // מקדם מעברים שתלויים רק בזמן שעבר. בהקשר רקע אין טיימר שירוץ.
+    await tripStateService.tick();
+  } catch (taskError) {
+    // תקלה בריצה אחת לא עוצרת את הבאות - ונרשמת, כדי שנראה אותה ביומן.
+    logLocationTaskFailure(taskError);
+  }
 });
+
+/** לא יותר מרישום אחד בעשר דקות: המשימה רצה כל 45 שניות. */
+let lastTaskFailureLoggedAt = 0;
+function logLocationTaskFailure(taskError: unknown): void {
+  const now = Date.now();
+  if (now - lastTaskFailureLoggedAt < 10 * 60_000) return;
+  lastTaskFailureLoggedAt = now;
+  logEvent(TripEventName.PERMISSION_CHANGED, `עיבוד מיקום נכשל: ${String(taskError)}`);
+}
 
 TaskManager.defineTask(GEOFENCE_TASK, async ({ data, error }) => {
   await protectionService.ensureEngineReady();
