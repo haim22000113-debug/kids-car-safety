@@ -622,6 +622,11 @@ USE_FULL_SCREEN_INTENT באנדרואיד 14+), המעורר עדיין מתקש
   גוגל בזמן הכתיבה — לבדוק שלא השתנה).
 - **טפסי הצהרה:** מיקום ברקע (כולל סרטון), foreground service מסוג location ו-mediaPlayback,
   full-screen intent, פטור מחיסכון סוללה. קהל יעד: מבוגרים (לא Families).
+- **דרישת Play עד 15.2.2027 — אופטימיזציה של DEX:** אפליקציה עם יותר מ-10MB DEX חייבת
+  ≥25% מכוסה באופטימיזציה (R8). אצלנו (בנייה b32fc96) ~50MB DEX בחמישה קבצים, **בלי R8**.
+  לפני החנות: להפעיל `enableMinifyInReleaseBuilds` (+`shrinkResources`) דרך
+  `expo-build-properties`, ו**לבדוק במכשיר את כל שרשרת האזהרה** (מקלטים במניפסט, מודולי Expo
+  ו-Play Services יכולים להישבר מ-R8). זיכרון (P90 RSS+swap): לבדוק ב-Android vitals אחרי פרסום.
 - **ערכת חנות מוכנה:** `store/play-store-kit.md` (שם, תיאורים, תשובות לטפסים, הודעת בודקים)
   ו-`store/graphics/` (אייקון 512, באנר 1024x500, 4 צילומי מסך עם כיתוב). צילומי המסך
   מתצוגת web עם `EXPO_PUBLIC_STORE_DEMO=1` (מציג "הגנה פעילה" רק ב-web) ואז
