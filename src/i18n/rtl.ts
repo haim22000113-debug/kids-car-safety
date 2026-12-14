@@ -29,3 +29,9 @@ export const TEXT_RIGHT: 'left' | 'right' = I18nManager.isRTL ? 'left' : 'right'
  * את הכיוון, ולכן שם 'right' נשאר 'right'. באייפון הוא כן הופך.
  */
 export const INPUT_RIGHT: 'left' | 'right' = Platform.OS === 'ios' ? TEXT_RIGHT : 'right';
+
+/**
+ * יישור לצד שמאל בפועל - לטקסט באנגלית (למשל נוסח רישיון). אותה הפיכה כמו
+ * ב-TEXT_RIGHT, בכיוון ההפוך.
+ */
+export const TEXT_LEFT: 'left' | 'right' = I18nManager.isRTL ? 'right' : 'left';

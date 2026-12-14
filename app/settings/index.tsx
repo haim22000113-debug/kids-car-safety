@@ -504,6 +504,15 @@ export default function Settings() {
           <Text style={styles.emergencyText}>{DISCLAIMER_EMERGENCY}</Text>
         </View>
 
+        <Card style={styles.linkCard}>
+          <ListRow
+            icon="document-text-outline"
+            label="רישיונות קוד פתוח"
+            onPress={() => router.push('/settings/licenses')}
+            last
+          />
+        </Card>
+
         <Card style={styles.dangerCard}>
           <ListRow icon="trash-outline" label="מחק את כל הנתונים" onPress={onResetData} tone="danger" last />
         </Card>
@@ -692,6 +701,7 @@ const styles = StyleSheet.create({
   },
   reminderRow: { flexDirection: 'row', gap: theme.spacing.sm },
   reminderCell: { flex: 1 },
+  linkCard: { marginTop: theme.spacing.lg, paddingVertical: theme.spacing.xs },
   dangerCard: { marginTop: theme.spacing.lg, paddingVertical: theme.spacing.xs },
   dangerTitle: {
     color: theme.colors.danger,
