@@ -136,7 +136,7 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
           // ההורה כבר לחץ "ראיתי" על הנסיעה הזו (בדרך כלל על אזהרה מהמזהה
           // לפי מיקום), ואין מאז כניסה חדשה לרכב. בדיקת שטח: יציאה כזו
           // שהגיעה באיחור פתחה שרשרת חדשה - עם אזעקה ושיחה - אחרי האישור.
-          if (VehicleDetectionStore.isTripAcknowledged(context, nowMs)) {
+          if (VehicleDetectionStore.isTripAcknowledged(context, nowMs, happenedAt)) {
             VehicleDetectionStore.appendHistory(context, "ACKED_SKIP")
             continue
           }

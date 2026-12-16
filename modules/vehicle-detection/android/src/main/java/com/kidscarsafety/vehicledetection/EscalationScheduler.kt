@@ -140,7 +140,9 @@ object EscalationScheduler {
       return
     }
     // ההורה כבר אמר "ראיתי" על הנסיעה הזו - המזהה השני לא מתחיל שרשרת חדשה.
-    if (VehicleDetectionStore.isTripAcknowledged(context, now)) {
+    val exitAtForAck =
+      if (exitHappenedAt > 0L) exitHappenedAt else callAt - VehicleDetectionStore.getCallDeadlineMs(context)
+    if (VehicleDetectionStore.isTripAcknowledged(context, now, exitAtForAck)) {
       VehicleDetectionStore.appendHistory(context, "ESC_SKIP_ACKED")
       return
     }
@@ -152,10 +154,7 @@ object EscalationScheduler {
 
     VehicleDetectionStore.setEscalationFor(context, callAt)
     VehicleDetectionStore.setEscalationState(context, VehicleDetectionStore.ESC_SCHEDULED)
-    VehicleDetectionStore.setLastAlertAt(
-      context,
-      if (exitHappenedAt > 0L) exitHappenedAt else callAt - VehicleDetectionStore.getCallDeadlineMs(context)
-    )
+    VehicleDetectionStore.setLastAlertAt(context, exitAtForAck)
     VehicleDetectionStore.setCallRetries(context, 0)
 
     val countdownAt = maxOf(now + 1_000L, callAt - VehicleDetectionStore.getCountdownMs(context))

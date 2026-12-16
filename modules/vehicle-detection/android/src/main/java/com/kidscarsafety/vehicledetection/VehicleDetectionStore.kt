@@ -43,6 +43,11 @@ object VehicleDetectionStore {
   private const val KEY_LAST_TRANSITION_TYPE = "last_transition_type"
   private const val KEY_LAST_ALERT_AT = "last_alert_at"
   private const val SAME_MOMENT_MS = 5_000L
+  /**
+   * "ראיתי" מכסה רק יציאה שקרתה עד כמה דקות אחרי האזהרה שעליה נלחץ.
+   * חייב להיות זהה ל-ACK_SAME_STOP_MINUTES ב-config.ts (יש בדיקה). ראה isTripAcknowledged.
+   */
+  const val ACK_SAME_STOP_MS = 10 * 60_000L
   private const val KEY_MOVING_SINCE = "moving_since"
   private const val KEY_MOVING_UPDATED_AT = "moving_updated_at"
   private const val KEY_MOVING_REQUIRED_MS = "moving_required_ms"
@@ -169,8 +174,11 @@ object VehicleDetectionStore {
    * כן, אם ההורה אישר אחרי הכניסה האחרונה לרכב, ולפני פחות מחלון האישור
    * (ACK_COVERS_TRIP_MINUTES ב-config.ts). אז יציאה נוספת שמגיעה - בדרך
    * כלל מהמזהה השני, באיחור - שייכת לאותה נסיעה ולא מתריעה שוב.
+   *
+   * @param exitAt מתי קרתה היציאה שבודקים (זמן ההתרחשות לפי גוגל, או רגע ההחלטה
+   * של המזהה לפי מיקום). ברירת מחדל: עכשיו.
    */
-  fun isTripAcknowledged(context: Context, now: Long): Boolean {
+  fun isTripAcknowledged(context: Context, now: Long, exitAt: Long = now): Boolean {
     val p = prefs(context)
     val ackAt = p.getLong(KEY_LAST_ACK_AT, 0L)
     if (ackAt == 0L || ackAt > now) return false
@@ -191,6 +199,18 @@ object VehicleDetectionStore {
     // בנפרד - הכניסה יכולה לצאת מילישניות "לפני" היציאה. בלי הסובלנות, אותו
     // מקרה בדיוק שהתיקון נועד לו היה נופל בצד הלא נכון.
     if (alertAt != 0L && enterAt >= alertAt - SAME_MOMENT_MS) return false
+    /**
+     * "ראיתי" מכסה רק את העצירה שעליה הוזהר - גם כשגוגל לא דיווחה בינתיים על כניסה.
+     *
+     * בדיקת שטח (16.12, תחנת דלק): המזהה לפי מיקום הזהיר ב-16:12 בזמן שההורה
+     * עמד בתור (אזהרת שווא), ההורה לחץ "ראיתי" והמשיך לנסוע. גוגל לא דיווחה על
+     * כניסה - כי מבחינתה הוא לא יצא מהרכב. ב-16:29 הוא חנה ויצא (יציאה + הליכה
+     * מגוגל), והיציאה נזרקה כ-ACKED_SKIP. אותה עצירה מדווחת משני המזהים בהפרש
+     * של דקות ספורות; יציאה שקרתה יותר מ-ACK_SAME_STOP_MS אחרי האזהרה היא
+     * עצירה אחרת. המחיר (נדיר): אזהרה שנייה על אותה עצירה, אם גוגל החליטה מאוד
+     * באיחור - עוד לחיצה על "ראיתי". בספק - מזהירים.
+     */
+    if (alertAt != 0L && exitAt - alertAt > ACK_SAME_STOP_MS) return false
     return ackAt > enterAt && now - ackAt < window
   }
 
