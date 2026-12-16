@@ -8,8 +8,10 @@ describe('open source licenses screen data', () => {
   const names = new Set(OSS_PACKAGES.map((p) => p.name));
 
   it('lists every runtime dependency', () => {
-    // react-dom משמש רק לתצוגת web (צילומי החנות) ולא נכנס לאפליקציה באנדרואיד.
-    const missing = Object.keys(pkg.dependencies).filter((d) => d !== 'react-dom' && !names.has(d));
+    // לא נכנסים לאפליקציה באנדרואיד: react-dom משמש רק לתצוגת web (צילומי החנות),
+    // expo-build-properties רץ רק בזמן הבנייה (מפעיל את R8).
+    const notShipped = ['react-dom', 'expo-build-properties'];
+    const missing = Object.keys(pkg.dependencies).filter((d) => !notShipped.includes(d) && !names.has(d));
     expect(missing).toEqual([]);
   });
 
