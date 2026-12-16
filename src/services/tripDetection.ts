@@ -257,3 +257,32 @@ export function pickStopPoint(samples: GeoPoint[]): GeoPoint | null {
     .filter((p) => distanceMeters(p, last) <= config.TRIP_STOP_MAX_DRIFT_METERS);
   return recent.reduce((best, p) => (p.accuracy < best.accuracy ? p : best), recent[0] ?? last);
 }
+
+/**
+ * סיכום איכות הדגימות לשורה ביומן האבחון - בלי מיקומים, רק מספרים.
+ *
+ * בדיקת שטח (16.12, תחנת דלק): אזהרת שווא מהמיקום בזמן שההורה עוד נסע, ואחר כך
+ * נסיעה של רבע שעה שהמיקום לא זיהה. היומן לא הראה אם הדגימות בכלל הגיעו, כמה
+ * מהן היו מדויקות מספיק, ואיזו מהירות הן הראו - ובלי זה כל תיקון היה ניחוש.
+ */
+export function describeSamples(samples: GeoPoint[], since: number, now: number): string {
+  const window = samples.filter((p) => p.timestamp > since);
+  const reliable = window.filter(isReliable);
+  const last = samples[samples.length - 1];
+
+  let maxSpeed: number | null = null;
+  const usable = samples.filter(isReliable);
+  for (let i = 1; i < usable.length; i++) {
+    if (usable[i].timestamp <= since) continue;
+    const speed = effectiveSpeed(usable[i - 1], usable[i]);
+    if (speed !== null && (maxSpeed === null || speed > maxSpeed)) maxSpeed = speed;
+  }
+
+  const parts = [`דגימות: ${window.length} (אמינות ${reliable.length})`];
+  if (last) {
+    parts.push(`אחרונה לפני ${Math.max(0, Math.round((now - last.timestamp) / 1000))} שנ'`);
+    parts.push(`דיוק ${Math.round(last.accuracy)} מ'`);
+  }
+  parts.push(maxSpeed === null ? 'מהירות: לא ידועה' : `מהירות מרבית ${Math.round(maxSpeed * 3.6)} קמ"ש`);
+  return parts.join(', ');
+}

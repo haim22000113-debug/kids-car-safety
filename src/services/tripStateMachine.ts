@@ -7,8 +7,14 @@ import {
 } from '../models/TripState';
 import { config } from '../config';
 import { TripEventName, TripEventNameType } from './eventLog';
-import { assessTripStart, assessTripStop, assessTripResume, pickStopPoint } from './tripDetection';
-import { hasLeftVehicleArea } from './geoUtils';
+import {
+  assessTripStart,
+  assessTripStop,
+  assessTripResume,
+  describeSamples,
+  pickStopPoint,
+} from './tripDetection';
+import { distanceMeters, hasLeftVehicleArea } from './geoUtils';
 
 /**
  * מכונת המצבים של הנסיעה (סעיף 27).
@@ -220,7 +226,11 @@ export function reduce(snapshot: AutoTripSnapshot, input: MachineInput): Machine
           events.push({ name: TripEventName.TRIP_STARTED, detail: 'זוהה אוטומטית' });
           goTo(TripState.ACTIVE, { tripStartedAt: input.now, manual: false });
         } else if (assessment.isPossible) {
-          goTo(TripState.POSSIBLE_TRIP, {}, assessment.reason);
+          goTo(
+            TripState.POSSIBLE_TRIP,
+            {},
+            `${assessment.reason}; ${describeSamples(input.samples, snapshot.samplesSince ?? 0, input.now)}`
+          );
         }
         break;
       }
@@ -233,7 +243,11 @@ export function reduce(snapshot: AutoTripSnapshot, input: MachineInput): Machine
         } else if (!assessment.isPossible) {
           // הייתה תזוזה אבל היא לא התפתחה לנסיעה - חזרה למנוחה.
           // זה התרחיש של סעיף 40: הורה שהלך ברגל.
-          goTo(TripState.IDLE, {}, 'התנועה לא התפתחה לנסיעה');
+          goTo(
+            TripState.IDLE,
+            {},
+            `התנועה לא התפתחה לנסיעה; ${describeSamples(input.samples, snapshot.stateSince, input.now)}`
+          );
         }
         break;
       }
@@ -301,7 +315,13 @@ export function reduce(snapshot: AutoTripSnapshot, input: MachineInput): Machine
           secondsSince(snapshot.stateSince, input.now) >= config.EXIT_GRACE_PERIOD_SECONDS;
 
         if (graceOver && hasLeftVehicleArea(snapshot.stopLocation, input.point)) {
-          events.push({ name: TripEventName.USER_LEFT_GEOFENCE });
+          const meters = Math.round(distanceMeters(snapshot.stopLocation, input.point));
+          events.push({
+            name: TripEventName.USER_LEFT_GEOFENCE,
+            detail:
+              `${meters} מ' מהעצירה, דיוק ${Math.round(input.point.accuracy)} מ'; ` +
+              describeSamples(input.samples, snapshot.stopLocation.stoppedAt, input.now),
+          });
           goTo(TripState.LEFT_VEHICLE_AREA);
         }
         break;
