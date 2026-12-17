@@ -6,11 +6,12 @@ import { TextField } from '../../src/components/TextField';
 import { Button } from '../../src/components/Button';
 import { theme } from '../../src/theme';
 import { ScreenIntro } from '../../src/components/ScreenIntro';
-import { TEXT_RIGHT } from '../../src/i18n/rtl';
+import { TEXT_START } from '../../src/i18n/rtl';
 import { UserStorage } from '../../src/storage';
 import { createDefaultUser, Child } from '../../src/models';
 import { trackEvent } from '../../src/analytics/analyticsService';
 import { AnalyticsEvent } from '../../src/analytics/events';
+import { t } from '../../src/i18n';
 
 interface ChildDraft {
   name: string;
@@ -37,12 +38,12 @@ export default function OnboardingChildren() {
   const onContinue = async () => {
     for (const child of children) {
       if (!child.name.trim()) {
-        setError('אנא מלא שם לכל ילד');
+        setError(t('אנא מלא שם לכל ילד'));
         return;
       }
       const age = parseInt(child.age, 10);
       if (!child.age || Number.isNaN(age) || age < 0 || age > 17) {
-        setError('אנא מלא גיל תקין (0-17) לכל ילד');
+        setError(t('אנא מלא גיל תקין (0-17) לכל ילד'));
         return;
       }
     }
@@ -66,29 +67,29 @@ export default function OnboardingChildren() {
   };
 
   return (
-    <FormScreen footer={<Button title="המשך" onPress={onContinue} loading={saving} />}>
+    <FormScreen footer={<Button title={t('המשך')} onPress={onContinue} loading={saving} />}>
       <ScreenIntro
         icon="happy-outline"
-        title="הוספת ילדים"
-        subtitle="השמות מופיעים רק בטלפון שלך, בברכות ובתזכורות."
+        title={t('הוספת ילדים')}
+        subtitle={t('השמות מופיעים רק בטלפון שלך, בברכות ובתזכורות.')}
         step={2}
         steps={4}
       />
 
       {children.map((child, index) => (
         <View key={index} style={styles.childBlock}>
-          <Text style={styles.childLabel}>ילד {index + 1}</Text>
+          <Text style={styles.childLabel}>{t('ילד {n}', { n: index + 1 })}</Text>
           <TextField
-            label="שם"
+            label={t('שם')}
             value={child.name}
             onChangeText={(text) => updateChild(index, { name: text })}
-            placeholder="לדוגמה: נועם"
+            placeholder={t('לדוגמה: נועם')}
           />
           <TextField
-            label="גיל"
+            label={t('גיל')}
             value={child.age}
             onChangeText={(text) => updateChild(index, { age: text.replace(/[^0-9]/g, '') })}
-            placeholder="לדוגמה: 4"
+            placeholder={t('לדוגמה: 4')}
             keyboardType="number-pad"
             maxLength={2}
           />
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.medium,
     color: theme.colors.primary,
     marginBottom: theme.spacing.sm,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   formError: {
     color: theme.colors.danger,

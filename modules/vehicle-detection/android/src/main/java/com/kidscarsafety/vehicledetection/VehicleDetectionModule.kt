@@ -3,8 +3,12 @@ package com.kidscarsafety.vehicledetection
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
+import com.facebook.react.ReactApplication
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -25,6 +29,43 @@ class VehicleDetectionModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("VehicleDetection")
+
+    /**
+     * הכיוון (ימין/שמאל) לפי השפה שנבחרה, לפני שריאקט נטען - כך גם המסך הראשון
+     * בכיוון הנכון. זה מחליף את forcesRTL של expo-localization, שהיה מכריח עברית תמיד.
+     */
+    OnCreate {
+      appContext.reactContext?.let { AppLanguage.applyDirection(it) }
+    }
+
+    Function("getAppLanguage") { AppLanguage.get(context) }
+
+    Function("isAppLanguageChosen") { AppLanguage.isChosen(context) }
+
+    Function("setAppLanguage") { language: String -> AppLanguage.set(context, language) }
+
+    /**
+     * טוען מחדש את ה-JavaScript אחרי החלפת שפה: ריאקט קורא את הכיוון רק בעלייה.
+     * קודם reload בתוך התהליך (שירות המיקום ממשיך לרוץ). אם אין ReactHost -
+     * פותחים את האפליקציה מחדש.
+     */
+    Function("restartApp") {
+      val app = context.applicationContext
+      Handler(Looper.getMainLooper()).post {
+        try {
+          val host = (app as? ReactApplication)?.reactHost
+          if (host != null) {
+            host.reload("language changed")
+            return@post
+          }
+        } catch (e: Throwable) {
+          // נופלים לפתיחה מחדש למטה.
+        }
+        val launch = app.packageManager.getLaunchIntentForPackage(app.packageName) ?: return@post
+        app.startActivity(Intent.makeRestartActivityTask(launch.component))
+        Runtime.getRuntime().exit(0)
+      }
+    }
 
     AsyncFunction("startTracking") { promise: Promise ->
       VehicleDetectionStore.setProtectionWanted(context, true)

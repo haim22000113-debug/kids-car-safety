@@ -1,6 +1,7 @@
 import { Linking, PermissionsAndroid, Platform } from 'react-native';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { logEvent, TripEventName } from './eventLog';
+import { t } from '../i18n';
 
 /**
  * חיוג לאיש הקשר לחירום.
@@ -44,12 +45,12 @@ async function requestCallPermission(): Promise<boolean> {
     const result = await PermissionsAndroid.request(
       'android.permission.CALL_PHONE' as never,
       {
-        title: 'חיוג לאיש הקשר',
-        message:
-          'ההרשאה מאפשרת להתקשר לאיש הקשר שהגדרת בלחיצה אחת, בלי מסך ביניים. ' +
-          'האפליקציה לעולם לא מתקשרת בעצמה - רק כשאתה לוחץ.',
-        buttonPositive: 'אפשר',
-        buttonNegative: 'לא עכשיו',
+        title: t('חיוג לאיש הקשר'),
+        message: t(
+          'ההרשאה מאפשרת להתקשר לאיש הקשר שהגדרת בלחיצה אחת, בלי מסך ביניים. האפליקציה לעולם לא מתקשרת בעצמה - רק כשאתה לוחץ.'
+        ),
+        buttonPositive: t('אפשר'),
+        buttonNegative: t('לא עכשיו'),
       }
     );
     return result === PermissionsAndroid.RESULTS.GRANTED;

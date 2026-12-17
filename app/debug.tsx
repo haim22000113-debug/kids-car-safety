@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { Button } from '../src/components/Button';
 import { ScreenHeader } from '../src/components/ScreenHeader';
 import { theme } from '../src/theme';
-import { TEXT_RIGHT } from '../src/i18n/rtl';
+import { TEXT_START } from '../src/i18n/rtl';
 import { config, APP_ENV } from '../src/config';
 import { AutoTripSnapshot, TripState } from '../src/models/TripState';
 import * as tripStateService from '../src/services/tripStateService';
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.subtitle,
     fontFamily: theme.fonts.bold,
     color: theme.colors.primary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginTop: theme.spacing.lg,
     marginBottom: theme.spacing.sm,
   },
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginBottom: 2,
   },
   empty: { fontSize: theme.typography.caption, fontFamily: theme.fonts.regular, color: theme.colors.textSecondary, textAlign: 'center' },

@@ -5,6 +5,7 @@ import { config } from '../config';
 import { logEvent, TripEventName } from './eventLog';
 import { getItem, setItem } from '../storage/StorageService';
 import { StorageKeys } from '../storage/storageKeys';
+import { t } from '../i18n';
 
 /**
  * לעלות כשמשנים את הגדרות המעקב שלמטה. מכשירים שכבר מריצים מעקב ימשיכו
@@ -199,7 +200,7 @@ export async function startTracking(): Promise<boolean> {
       showsBackgroundLocationIndicator: false,
       foregroundService: {
         notificationTitle: 'Little Shield',
-        notificationBody: 'ההגנה האוטומטית פעילה',
+        notificationBody: t('ההגנה האוטומטית פעילה'),
         notificationColor: '#2F5BEA',
         killServiceOnDestroy: false,
       },

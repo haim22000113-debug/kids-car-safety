@@ -194,9 +194,6 @@ object EscalationScheduler {
     scheduleRepeat(context)
   }
 
-  private const val TEST_BODY =
-    "זו רק בדיקה, אין שום דבר לעשות. כך תישמע האזעקה אם לא תאשר שראית את ההתראה אחרי יציאה מהרכב. " +
-      "נסה להוריד את וילון ההתראות או לנעול את המסך - הצליל ממשיך."
 
   /** ההתראה של אזעקת הבדיקה: בלי "ראיתי" (שהיה נרשם כאישור אמיתי), רק "עצור בדיקה". */
   fun buildTestAlarmNotification(context: Context): android.app.Notification {
@@ -204,14 +201,14 @@ object EscalationScheduler {
     val stop = AlarmService.stopTestIntent(context)
     return NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon(context))
-      .setContentTitle("בדיקה: כך תישמע האזעקה")
-      .setContentText(TEST_BODY)
-      .setStyle(NotificationCompat.BigTextStyle().bigText(TEST_BODY))
+      .setContentTitle(NativeTexts.get(context, "test_title"))
+      .setContentText(NativeTexts.get(context, "test_body"))
+      .setStyle(NotificationCompat.BigTextStyle().bigText(NativeTexts.get(context, "test_body")))
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setSilent(true)
       .setOngoing(true)
-      .addAction(0, "עצור בדיקה", stop)
+      .addAction(0, NativeTexts.get(context, "stop_test"), stop)
       .setContentIntent(stop)
       .build()
   }
@@ -238,24 +235,24 @@ object EscalationScheduler {
 
   private fun urgentBuilder(context: Context): NotificationCompat.Builder {
 
-    val name = VehicleDetectionStore.getContactName(context).ifBlank { "איש הקשר" }
+    val name = NativeTexts.contactName(context)
     val hasContact = VehicleDetectionStore.getContactPhone(context).isNotBlank()
     // אותו ניסוח כמו בשרשרת של ה-JavaScript. אף פעם לא "שכחת ילד ברכב".
     val body = if (hasContact) {
-      "לא התקבל אישור. אם לא תאשר, נתקשר ל$name."
+      NativeTexts.get(context, "urgent_body_contact", "name" to name)
     } else {
-      "בדקת שכל הילדים יצאו מהרכב?"
+      NativeTexts.get(context, "check_children")
     }
 
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon(context))
-      .setContentTitle("חשוב לבדוק את הרכב עכשיו")
+      .setContentTitle(NativeTexts.get(context, "urgent_title"))
       .setContentText(body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setAutoCancel(true)
-      .addAction(0, "ראיתי, אני מטפל", acknowledgeIntent(context))
+      .addAction(0, NativeTexts.get(context, "ack"), acknowledgeIntent(context))
       // לחיצה על ההתראה עצמה = ראיתי. בסמסונג הכפתור מוסתר כשהיא מכווצת.
       .setContentIntent(tapToAcknowledgeIntent(context))
 
@@ -520,10 +517,10 @@ object EscalationScheduler {
         "alarmVolumeMax" to max
       )
     }
-    val body = TEST_BODY
+    val body = NativeTexts.get(context, "test_body")
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon(context))
-      .setContentTitle("בדיקה: כך תישמע האזעקה")
+      .setContentTitle(NativeTexts.get(context, "test_title"))
       .setContentText(body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -551,8 +548,8 @@ object EscalationScheduler {
   private fun ensureChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     // שם ותיאור מותר לעדכן בערוץ קיים (רק צליל ועוצמה לא), ולכן אותו מזהה.
-    val channel = NotificationChannel(CHANNEL_ID, "אזעקה ושיחה לאיש קשר", NotificationManager.IMPORTANCE_HIGH)
-    channel.description = "האזעקה כשלא התקבל אישור, והספירה לאחור לפני שיחה לאיש הקשר."
+    val channel = NotificationChannel(CHANNEL_ID, NativeTexts.get(context, "alarm_channel_name"), NotificationManager.IMPORTANCE_HIGH)
+    channel.description = NativeTexts.get(context, "alarm_channel_desc")
     channel.enableVibration(true)
     channel.vibrationPattern = longArrayOf(0, 700, 300, 700, 300, 700)
     channel.lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
@@ -582,7 +579,7 @@ object EscalationScheduler {
 
   private fun postCountdownNotification(context: Context) {
     ensureChannel(context)
-    val name = VehicleDetectionStore.getContactName(context).ifBlank { "איש הקשר" }
+    val name = NativeTexts.contactName(context)
     val seconds = VehicleDetectionStore.getCountdownMs(context) / 1000
 
     val activityIntent = Intent(context, CountdownActivity::class.java)
@@ -594,8 +591,8 @@ object EscalationScheduler {
 
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon(context))
-      .setContentTitle("לא התקבל אישור")
-      .setContentText("מתקשרים ל$name בעוד $seconds שניות")
+      .setContentTitle(NativeTexts.get(context, "no_confirmation"))
+      .setContentText(NativeTexts.get(context, "calling_in_seconds", "name" to name, "seconds" to seconds))
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setOngoing(true)
@@ -604,7 +601,7 @@ object EscalationScheduler {
       .setFullScreenIntent(activityPi, true)
       .setContentIntent(activityPi)
       .setSilent(AlarmService.soundActive)
-      .addAction(0, "ראיתי — בטל שיחה", acknowledgeIntent(context))
+      .addAction(0, NativeTexts.get(context, "ack_cancel_call"), acknowledgeIntent(context))
     post(context, builder)
   }
 
@@ -612,12 +609,12 @@ object EscalationScheduler {
     ensureChannel(context)
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon(context))
-      .setContentTitle("עדיין לא אישרת")
-      .setContentText("בדקת שכל הילדים יצאו מהרכב?")
+      .setContentTitle(NativeTexts.get(context, "still_not_confirmed"))
+      .setContentText(NativeTexts.get(context, "check_children"))
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setAutoCancel(true)
-      .addAction(0, "ראיתי, אני מטפל", acknowledgeIntent(context))
+      .addAction(0, NativeTexts.get(context, "ack"), acknowledgeIntent(context))
       .setContentIntent(tapToAcknowledgeIntent(context))
       .setSilent(AlarmService.soundActive)
     post(context, builder)
@@ -625,24 +622,24 @@ object EscalationScheduler {
 
   private fun postNoSignal(context: Context) {
     ensureChannel(context)
-    val name = VehicleDetectionStore.getContactName(context).ifBlank { "איש הקשר" }
-    val body = "אין קליטה, ולא הצלחנו להתקשר ל$name. בדקת שכל הילדים יצאו מהרכב? ננסה שוב בעוד דקה."
+    val name = NativeTexts.contactName(context)
+    val body = NativeTexts.get(context, "no_signal_body", "name" to name)
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon(context))
-      .setContentTitle("השיחה לא יצאה")
+      .setContentTitle(NativeTexts.get(context, "call_failed_title"))
       .setContentText(body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setAutoCancel(true)
-      .addAction(0, "ראיתי, אני מטפל", acknowledgeIntent(context))
+      .addAction(0, NativeTexts.get(context, "ack"), acknowledgeIntent(context))
       .setContentIntent(tapToAcknowledgeIntent(context))
     post(context, builder)
   }
 
   private fun postDialFallback(context: Context) {
     ensureChannel(context)
-    val name = VehicleDetectionStore.getContactName(context).ifBlank { "איש הקשר" }
+    val name = NativeTexts.contactName(context)
     val phone = VehicleDetectionStore.getContactPhone(context)
     val dialPi = PendingIntent.getActivity(
       context, RC_ACTIVITY + 1, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)),
@@ -650,8 +647,8 @@ object EscalationScheduler {
     )
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon(context))
-      .setContentTitle("לא התקבל אישור")
-      .setContentText("לחץ כדי להתקשר ל$name")
+      .setContentTitle(NativeTexts.get(context, "no_confirmation"))
+      .setContentText(NativeTexts.get(context, "tap_to_call", "name" to name))
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setAutoCancel(true)

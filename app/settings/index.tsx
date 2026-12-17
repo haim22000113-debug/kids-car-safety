@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { DIAGNOSTICS_TAPS, normalizeCode, relockAfterVisit, unlockDiagnostics } from '../../src/diagnostics';
 
-import { CREDITS_LINE } from '../../src/content/credits';
+import { CREDITS_LINE, CREDITS_LINE_EN, SHOW_ENGLISH_CREDITS } from '../../src/content/credits';
 
 /** איזו בנייה מותקנת (7 תווים מהקומיט). מוגדר רק בבנייה של GitHub. */
 const BUILD_ID = (process.env.EXPO_PUBLIC_BUILD_ID ?? '').slice(0, 7);
@@ -19,12 +19,13 @@ import { LoadingScreen } from '../../src/components/LoadingScreen';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { theme } from '../../src/theme';
 import { AUTO_CALL_SUPPORTED } from '../../src/content/autoCall';
-import { TEXT_RIGHT } from '../../src/i18n/rtl';
+import { TEXT_START } from '../../src/i18n/rtl';
 import { UserStorage, TripStorage } from '../../src/storage';
 import { User, isAutoProtectionEnabled } from '../../src/models';
 import { getTripActiveReminderMinutes } from '../../src/notifications/reminderLogic';
 import { cancelAllNotifications } from '../../src/notifications/notificationService';
 import * as protectionService from '../../src/services/protectionService';
+import { t, LANGUAGES, getLanguage } from '../../src/i18n';
 import { runProtectionTest, TestItem, TestAction } from '../../src/services/protectionTest';
 import {
   DISCLAIMER_INTRO,
@@ -81,7 +82,7 @@ export default function Settings() {
       })
       .catch(() => {
         // סעיף 27 - Error Handling: לא נשארים על מסך ריק, מציעים לנסות שוב.
-        setLoadError('לא הצלחנו לטעון את ההגדרות שלך. נסה שוב.');
+        setLoadError(t('לא הצלחנו לטעון את ההגדרות שלך. נסה שוב.'));
       });
   }, []);
 
@@ -148,13 +149,13 @@ export default function Settings() {
 
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError('אנא הכנס שם');
+      setError(t('אנא הכנס שם'));
       return;
     }
     for (const child of children) {
       const age = parseInt(child.age, 10);
       if (!child.name.trim() || Number.isNaN(age) || age < 0 || age > 17) {
-        setError('אנא ודא ששם וגיל תקינים לכל ילד');
+        setError(t('אנא ודא ששם וגיל תקינים לכל ילד'));
         return;
       }
     }
@@ -162,12 +163,12 @@ export default function Settings() {
     const second = parseInt(secondMin, 10);
     const third = parseInt(thirdMin, 10);
     if ([first, second, third].some((n) => Number.isNaN(n) || n < 0)) {
-      setError('זמני התזכורות חייבים להיות מספרים תקינים');
+      setError(t('זמני התזכורות חייבים להיות מספרים תקינים'));
       return;
     }
     const tripActive = parseInt(tripActiveMin, 10);
     if (Number.isNaN(tripActive) || tripActive < 1) {
-      setError('תזכורת הנסיעה הפעילה חייבת להיות לפחות דקה אחת');
+      setError(t('תזכורת הנסיעה הפעילה חייבת להיות לפחות דקה אחת'));
       return;
     }
 
@@ -217,12 +218,12 @@ export default function Settings() {
 
   const onResetData = () => {
     Alert.alert(
-      'איפוס נתונים',
-      'פעולה זו תמחק את כל הנתונים שלך (משתמש, ילדים, היסטוריית נסיעות) לצמיתות. להמשיך?',
+      t('איפוס נתונים'),
+      t('פעולה זו תמחק את כל הנתונים שלך (משתמש, ילדים, היסטוריית נסיעות) לצמיתות. להמשיך?'),
       [
-        { text: 'ביטול', style: 'cancel' },
+        { text: t('ביטול'), style: 'cancel' },
         {
-          text: 'מחק הכל',
+          text: t('מחק הכל'),
           style: 'destructive',
           onPress: async () => {
             // גם ההתראות נמחקות, אחרת תישאר תלויה התראה של נסיעה שכבר לא קיימת.
@@ -280,27 +281,28 @@ export default function Settings() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <ScreenHeader title="הגדרות" fallback="/home" />
+      <ScreenHeader title={t('הגדרות')} fallback="/home" />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {notWithMeActive ? (
           <View style={styles.notWithMeBox}>
             <Icon name="people-outline" size={20} color={theme.colors.warning} />
             <Text style={styles.notWithMeText}>
-              &quot;הילדים לא איתי&quot; פעיל{' '}
-              {user.settings.childrenNotWithMe.scope === 'day' ? 'עד סוף היום' : 'לנסיעה הבאה'}
+              {user.settings.childrenNotWithMe.scope === 'day'
+                ? t('"הילדים לא איתי" פעיל עד סוף היום')
+                : t('"הילדים לא איתי" פעיל לנסיעה הבאה')}
             </Text>
             <Pressable onPress={cancelNotWithMe} accessibilityRole="button" hitSlop={8}>
-              <Text style={styles.notWithMeCancel}>ביטול</Text>
+              <Text style={styles.notWithMeCancel}>{t('ביטול')}</Text>
             </Pressable>
           </View>
         ) : null}
 
-        <Card title="הגנה" icon="shield-checkmark">
+        <Card title={t('הגנה')} icon="shield-checkmark">
           <View style={styles.switchRow}>
             <View style={styles.switchTextWrap}>
-              <Text style={styles.switchLabel}>הגנה אוטומטית</Text>
+              <Text style={styles.switchLabel}>{t('הגנה אוטומטית')}</Text>
               <Text style={styles.switchHint}>
-                מזהה לבד שנסיעה הסתיימה ושואלת אם כל הילדים יצאו, בלי שתצטרך ללחוץ על כלום.
+                {t('מזהה לבד שנסיעה הסתיימה ושואלת אם כל הילדים יצאו, בלי שתצטרך ללחוץ על כלום.')}
               </Text>
             </View>
             <Switch
@@ -308,25 +310,25 @@ export default function Settings() {
               onValueChange={setAutoProtection}
               trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
               thumbColor={theme.colors.surface}
-              accessibilityLabel="הפעל או כבה הגנה אוטומטית"
+              accessibilityLabel={t('הפעל או כבה הגנה אוטומטית')}
             />
           </View>
           {!autoProtection ? (
             <View style={styles.warningBox}>
               <Icon name="alert-circle" size={18} color={theme.colors.warning} />
               <Text style={styles.warningText}>
-                ההגנה האוטומטית תהיה כבויה. תקבל תזכורות רק על נסיעות שתפעיל ידנית.
+                {t('ההגנה האוטומטית תהיה כבויה. תקבל תזכורות רק על נסיעות שתפעיל ידנית.')}
               </Text>
             </View>
           ) : null}
 
           <View style={styles.testBlock}>
-            <Text style={styles.testTitle}>בדוק את ההגנה</Text>
+            <Text style={styles.testTitle}>{t('בדוק את ההגנה')}</Text>
             <Text style={styles.infoText}>
-              מצלצל את האזעקה האמיתית (בלי להתקשר לאף אחד) ובודק שאין שום דבר בטלפון שחוסם את האזהרות.
+              {t('מצלצל את האזעקה האמיתית (בלי להתקשר לאף אחד) ובודק שאין שום דבר בטלפון שחוסם את האזהרות.')}
             </Text>
             <Button
-              title="בדוק עכשיו"
+              title={t('בדוק עכשיו')}
               icon="notifications"
               variant="secondary"
               onPress={onTestProtection}
@@ -343,7 +345,7 @@ export default function Settings() {
                     <Text style={styles.testItemText}>{item.text}</Text>
                     {item.action ? (
                       <Pressable onPress={() => onTestAction(item.action!)} accessibilityRole="button" hitSlop={8}>
-                        <Text style={styles.testFix}>תקן</Text>
+                        <Text style={styles.testFix}>{t('תקן')}</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -352,16 +354,16 @@ export default function Settings() {
           </View>
 
           <View style={styles.rows}>
-            <ListRow icon="key-outline" label="בדיקת הרשאות" onPress={() => router.push('/permissions')} />
+            <ListRow icon="key-outline" label={t('בדיקת הרשאות')} onPress={() => router.push('/permissions')} />
             <ListRow
               icon="notifications-outline"
-              label="הגדרות התראות במכשיר"
+              label={t('הגדרות התראות במכשיר')}
               onPress={() => Linking.openSettings()}
             />
             {/* לכולם, כולל בודקים: היומן בלי מיקומים, ואפשר לשלוח אותו בוואטסאפ. */}
             <ListRow
               icon="chatbubble-ellipses-outline"
-              label="שלח דיווח על תקלה"
+              label={t('שלח דיווח על תקלה')}
               onPress={shareLogReport}
               last
             />
@@ -370,7 +372,7 @@ export default function Settings() {
 
         <CarBluetoothCard />
 
-        <Card title="איש קשר לחירום" icon="call">
+        <Card title={t('איש קשר לחירום')} icon="call">
           <View style={styles.contactRow}>
             <View style={styles.contactAvatar}>
               <Icon
@@ -381,41 +383,41 @@ export default function Settings() {
             </View>
             <View style={styles.switchTextWrap}>
               <Text style={styles.switchLabel}>
-                {user.emergencyContact ? user.emergencyContact.name : 'לא הוגדר איש קשר'}
+                {user.emergencyContact ? user.emergencyContact.name : t('לא הוגדר איש קשר')}
               </Text>
               <Text style={styles.switchHint}>
                 {user.emergencyContact
                   ? user.emergencyContact.phone
                   : AUTO_CALL_SUPPORTED
-                    ? 'בלי איש קשר לא תהיה שיחה אוטומטית.'
-                    : 'אפשר להתקשר אליו בלחיצה אחת מהאזהרה.'}
+                    ? t('בלי איש קשר לא תהיה שיחה אוטומטית.')
+                    : t('אפשר להתקשר אליו בלחיצה אחת מהאזהרה.')}
               </Text>
             </View>
           </View>
           <Button
-            title={user.emergencyContact ? 'ערוך איש קשר' : 'הוסף איש קשר'}
+            title={user.emergencyContact ? t('ערוך איש קשר') : t('הוסף איש קשר')}
             variant="secondary"
             onPress={() => router.push('/settings/emergency-contact')}
           />
         </Card>
 
-        <Card title="השם שלך" icon="person-circle-outline">
-          <TextField label="שם פרטי" value={name} onChangeText={setName} />
+        <Card title={t('השם שלך')} icon="person-circle-outline">
+          <TextField label={t('שם פרטי')} value={name} onChangeText={setName} />
         </Card>
 
-        <Card title="ילדים" icon="happy-outline">
+        <Card title={t('ילדים')} icon="happy-outline">
           {children.map((child) => (
             <View key={child.id} style={styles.childRow}>
               <View style={styles.childName}>
                 <TextField
-                  label="שם"
+                  label={t('שם')}
                   value={child.name}
                   onChangeText={(text) => updateChild(child.id, { name: text })}
                 />
               </View>
               <View style={styles.childAge}>
                 <TextField
-                  label="גיל"
+                  label={t('גיל')}
                   value={child.age}
                   onChangeText={(text) => updateChild(child.id, { age: text.replace(/[^0-9]/g, '') })}
                   keyboardType="number-pad"
@@ -426,22 +428,22 @@ export default function Settings() {
                 onPress={() => removeChild(child.id)}
                 style={({ pressed }) => [styles.removeChild, pressed && { opacity: 0.6 }]}
                 accessibilityRole="button"
-                accessibilityLabel={`הסר את ${child.name || 'הילד'}`}
+                accessibilityLabel={child.name ? t('הסר את {name}', { name: child.name }) : t('הסר את הילד')}
                 hitSlop={6}
               >
                 <Icon name="trash-outline" size={20} color={theme.colors.danger} />
               </Pressable>
             </View>
           ))}
-          <Button title="הוסף ילד" icon="add" variant="secondary" onPress={addChild} style={styles.addChildButton} />
+          <Button title={t('הוסף ילד')} icon="add" variant="secondary" onPress={addChild} style={styles.addChildButton} />
         </Card>
 
-        <Card title="תזכורות בנסיעה ידנית" icon="alarm-outline">
-          <Text style={styles.subTitle}>כמה דקות אחרי &quot;סיים נסיעה&quot;</Text>
+        <Card title={t('תזכורות בנסיעה ידנית')} icon="alarm-outline">
+          <Text style={styles.subTitle}>{t('כמה דקות אחרי "סיים נסיעה"')}</Text>
           <View style={styles.reminderRow}>
             <View style={styles.reminderCell}>
               <TextField
-                label="ראשונה"
+                label={t('ראשונה')}
                 value={firstMin}
                 onChangeText={(t) => setFirstMin(t.replace(/[^0-9]/g, ''))}
                 keyboardType="number-pad"
@@ -450,7 +452,7 @@ export default function Settings() {
             </View>
             <View style={styles.reminderCell}>
               <TextField
-                label="שנייה"
+                label={t('שנייה')}
                 value={secondMin}
                 onChangeText={(t) => setSecondMin(t.replace(/[^0-9]/g, ''))}
                 keyboardType="number-pad"
@@ -459,7 +461,7 @@ export default function Settings() {
             </View>
             <View style={styles.reminderCell}>
               <TextField
-                label="שלישית"
+                label={t('שלישית')}
                 value={thirdMin}
                 onChangeText={(t) => setThirdMin(t.replace(/[^0-9]/g, ''))}
                 keyboardType="number-pad"
@@ -469,7 +471,7 @@ export default function Settings() {
           </View>
 
           <TextField
-            label="תזכורת אם שכחת לסיים נסיעה (דקות מתחילתה)"
+            label={t('תזכורת אם שכחת לסיים נסיעה (דקות מתחילתה)')}
             value={tripActiveMin}
             onChangeText={(t) => setTripActiveMin(t.replace(/[^0-9]/g, ''))}
             keyboardType="number-pad"
@@ -477,7 +479,7 @@ export default function Settings() {
           />
 
           <View style={styles.switchRow}>
-            <Text style={[styles.switchLabel, styles.switchTextWrap]}>צלילי התראות</Text>
+            <Text style={[styles.switchLabel, styles.switchTextWrap]}>{t('צלילי התראות')}</Text>
             <Switch
               value={soundEnabled}
               onValueChange={setSoundEnabled}
@@ -488,13 +490,12 @@ export default function Settings() {
         </Card>
 
         {/* מידע - לא הגדרות. בתחתית, כדי שלא יפריד בין ההגדרות עצמן. */}
-        <Text style={styles.sectionTitle}>פרטיות</Text>
+        <Text style={styles.sectionTitle}>{t('פרטיות')}</Text>
         <Text style={styles.infoText}>
-          כל הנתונים שלך (הילדים, הנסיעות, איש הקשר) נשמרים מקומית על המכשיר בלבד ולא נשלחים לשום שרת
-          חיצוני. אין שימוש במצלמה, זיהוי פנים או שיתוף מידע עם צד שלישי.
+          {t('כל הנתונים שלך (הילדים, הנסיעות, איש הקשר) נשמרים מקומית על המכשיר בלבד ולא נשלחים לשום שרת חיצוני. אין שימוש במצלמה, זיהוי פנים או שיתוף מידע עם צד שלישי.')}
         </Text>
 
-        <Text style={styles.sectionTitle}>אחריות ומגבלות</Text>
+        <Text style={styles.sectionTitle}>{t('אחריות ומגבלות')}</Text>
         <Text style={styles.infoText}>{DISCLAIMER_INTRO}</Text>
         {DISCLAIMER_POINTS.map((point, index) => (
           <View key={index} style={styles.pointRow}>
@@ -508,31 +509,37 @@ export default function Settings() {
 
         <Card style={styles.linkCard}>
           <ListRow
+            icon="language-outline"
+            label={`${t('שפה')} · ${LANGUAGES.find((l) => l.code === getLanguage())?.name ?? ''}`}
+            onPress={() => router.push({ pathname: '/language', params: { fromSettings: '1' } })}
+          />
+          <ListRow
             icon="document-text-outline"
-            label="רישיונות קוד פתוח"
+            label={t('רישיונות קוד פתוח')}
             onPress={() => router.push('/settings/licenses')}
             last
           />
         </Card>
 
         <Card style={styles.dangerCard}>
-          <ListRow icon="trash-outline" label="מחק את כל הנתונים" onPress={onResetData} tone="danger" last />
+          <ListRow icon="trash-outline" label={t('מחק את כל הנתונים')} onPress={onResetData} tone="danger" last />
         </Card>
 
         {/* 7 לחיצות כאן = כניסה למסך האבחון (עם קוד). בלי שום רמז במסך. */}
         <Pressable onPress={onVersionTap} onLongPress={openCodePrompt} delayLongPress={2500} hitSlop={16}>
           <Text style={styles.versionText}>
-            Little Shield · גרסה {Constants.expoConfig?.version ?? '—'}
+            Little Shield · {t('גרסה')} {Constants.expoConfig?.version ?? '—'}
             {BUILD_ID ? ` (${BUILD_ID})` : ''}
           </Text>
         </Pressable>
         <Text style={styles.creditsText}>{CREDITS_LINE}</Text>
+        {SHOW_ENGLISH_CREDITS ? <Text style={styles.creditsText}>{CREDITS_LINE_EN}</Text> : null}
       </ScrollView>
 
       <Modal visible={codeVisible} transparent animationType="fade" onRequestClose={() => setCodeVisible(false)}>
         <View style={styles.codeOverlay}>
           <View style={styles.codeCard}>
-            <Text style={styles.codeTitle}>קוד כניסה</Text>
+            <Text style={styles.codeTitle}>{t('קוד כניסה')}</Text>
             <TextInput
               style={[styles.codeInput, codeError ? styles.codeInputError : null]}
               value={code}
@@ -545,11 +552,11 @@ export default function Settings() {
               maxLength={6}
               autoFocus
               onSubmitEditing={submitCode}
-              accessibilityLabel="קוד כניסה"
+              accessibilityLabel={t('קוד כניסה')}
             />
-            {codeError ? <Text style={styles.codeErrorText}>קוד שגוי</Text> : null}
-            <Button title="כניסה" onPress={submitCode} disabled={code.length < 6} />
-            <Button title="ביטול" variant="ghost" onPress={() => setCodeVisible(false)} />
+            {codeError ? <Text style={styles.codeErrorText}>{t('קוד שגוי')}</Text> : null}
+            <Button title={t('כניסה')} onPress={submitCode} disabled={code.length < 6} />
+            <Button title={t('ביטול')} variant="ghost" onPress={() => setCodeVisible(false)} />
           </View>
         </View>
       </Modal>
@@ -557,10 +564,10 @@ export default function Settings() {
       {/* כפתור השמירה קבוע בתחתית - תמיד גלוי, באזור האגודל. */}
       <View style={styles.saveBar}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {!error && isDirty ? <Text style={styles.dirtyText}>יש שינויים שלא נשמרו</Text> : null}
-        {!error && !isDirty && saved ? <Text style={styles.savedText}>✓ נשמר</Text> : null}
+        {!error && isDirty ? <Text style={styles.dirtyText}>{t('יש שינויים שלא נשמרו')}</Text> : null}
+        {!error && !isDirty && saved ? <Text style={styles.savedText}>{t('✓ נשמר')}</Text> : null}
         <Button
-          title={isDirty ? 'שמור שינויים' : 'אין שינויים לשמירה'}
+          title={isDirty ? t('שמור שינויים') : t('אין שינויים לשמירה')}
           onPress={onSave}
           loading={saving}
           disabled={!isDirty}
@@ -591,14 +598,14 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.subtitle,
     fontFamily: theme.fonts.bold,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginBottom: theme.spacing.sm,
   },
   subTitle: {
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.medium,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginTop: theme.spacing.sm,
     marginBottom: theme.spacing.xs,
   },
@@ -629,7 +636,7 @@ const styles = StyleSheet.create({
   notWithMeText: {
     flex: 1,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.medium,
   },
@@ -637,7 +644,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.subtitle,
     fontFamily: theme.fonts.bold,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginTop: theme.spacing.xl,
     marginBottom: theme.spacing.sm,
   },
@@ -646,7 +653,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption + 1,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginTop: 2,
     lineHeight: 19,
   },
@@ -661,7 +668,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.semibold,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginBottom: 2,
   },
   testItem: {
@@ -678,7 +685,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption + 1,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 20,
   },
   testFix: { fontSize: theme.typography.body, fontFamily: theme.fonts.semibold, color: theme.colors.primary },
@@ -722,7 +729,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginBottom: theme.spacing.sm,
   },
   switchRow: {
@@ -734,7 +741,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.semibold,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   testOk: { backgroundColor: theme.colors.successSoft },
   testOkText: { color: theme.colors.success },
@@ -752,7 +759,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption + 1,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 20,
   },
   error: {
@@ -789,7 +796,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 22,
   },
   emergencyBox: {
@@ -802,7 +809,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption,
     color: theme.colors.danger,
     fontFamily: theme.fonts.medium,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 22,
   },
   codeOverlay: {

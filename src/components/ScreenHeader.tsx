@@ -1,8 +1,10 @@
+import { ICON_BACK } from '../i18n/rtl';
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { theme } from '../theme';
 import { Icon } from './Icon';
+import { t } from '../i18n';
 
 interface Props {
   title?: string;
@@ -41,10 +43,10 @@ export function ScreenHeader({ title, fallback = '/home' }: Props) {
         onPress={goBack}
         style={styles.backButton}
         accessibilityRole="button"
-        accessibilityLabel="חזור"
+        accessibilityLabel={t('חזור')}
         hitSlop={12}
       >
-        <Icon name="chevron-forward" size={24} color={theme.colors.textPrimary} />
+        <Icon name={ICON_BACK} size={24} color={theme.colors.textPrimary} />
       </Pressable>
 
       {title ? <Text style={styles.title} numberOfLines={1}>{title}</Text> : null}

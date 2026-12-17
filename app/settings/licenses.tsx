@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../src/theme';
-import { TEXT_LEFT, TEXT_RIGHT } from '../../src/i18n/rtl';
+import { TEXT_LEFT, TEXT_START } from '../../src/i18n/rtl';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
-import { CREDITS_LINE } from '../../src/content/credits';
+import { CREDITS_LINE, CREDITS_LINE_EN, SHOW_ENGLISH_CREDITS } from '../../src/content/credits';
 import { Icon } from '../../src/components/Icon';
 import { LICENSE_TEXTS, OSS_PACKAGES, OssPackage } from '../../src/content/openSourceLicenses';
+import { t } from '../../src/i18n';
 
 /**
  * רישיונות קוד פתוח (14.12.2026, בקשת הבעלים).
@@ -66,7 +67,7 @@ function PackageRow({ item }: { item: OssPackage }) {
 export default function Licenses() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <ScreenHeader title="רישיונות קוד פתוח" fallback="/settings" />
+      <ScreenHeader title={t('רישיונות קוד פתוח')} fallback="/settings" />
       <FlatList
         data={OSS_PACKAGES}
         keyExtractor={(p) => p.name}
@@ -74,9 +75,9 @@ export default function Licenses() {
         ListHeaderComponent={
           <Text style={styles.intro}>
             {`Little Shield ${CREDITS_LINE}.`}
+            {SHOW_ENGLISH_CREDITS ? `\nLittle Shield: ${CREDITS_LINE_EN}.` : ''}
             {'\n\n'}
-            Little Shield בנויה בעזרת ספריות קוד פתוח. תודה למפתחים שלהן. לחיצה על ספרייה מציגה את
-            הודעת זכויות היוצרים ואת נוסח הרישיון שלה.
+            {t('Little Shield בנויה בעזרת ספריות קוד פתוח. תודה למפתחים שלהן. לחיצה על ספרייה מציגה את הודעת זכויות היוצרים ואת נוסח הרישיון שלה.')}
           </Text>
         }
         renderItem={({ item }) => <PackageRow item={item} />}
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 24,
     marginBottom: theme.spacing.md,
   },

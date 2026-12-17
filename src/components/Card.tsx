@@ -1,7 +1,7 @@
 import React, { ReactNode } from 'react';
 import { View, Text, StyleSheet, ViewStyle, Pressable } from 'react-native';
 import { theme } from '../theme';
-import { TEXT_RIGHT } from '../i18n/rtl';
+import { TEXT_START, ICON_FORWARD } from '../i18n/rtl';
 import { Icon, IconName } from './Icon';
 
 /** כרטיס לבן עם צל רך. אופציונלית: כותרת עם אייקון. */
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.subtitle,
     fontFamily: theme.fonts.bold,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   badge: { alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
   row: {
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.medium,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
 });
 
@@ -142,7 +142,7 @@ export function ListRow({
     >
       <Icon name={icon} size={20} color={tone === 'danger' ? theme.colors.danger : theme.colors.primary} />
       <Text style={[styles.rowLabel, { color }]}>{label}</Text>
-      <Icon name="chevron-back" size={18} color={theme.colors.textMuted} />
+      <Icon name={ICON_FORWARD} size={18} color={theme.colors.textMuted} />
     </Pressable>
   );
 }

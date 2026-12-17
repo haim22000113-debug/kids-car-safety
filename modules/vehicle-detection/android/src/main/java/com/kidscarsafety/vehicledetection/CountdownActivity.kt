@@ -92,12 +92,13 @@ class CountdownActivity : Activity() {
   private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
   private fun buildUi(): View {
-    val name = VehicleDetectionStore.getContactName(this).ifBlank { "איש הקשר" }
+    val name = NativeTexts.contactName(this)
 
     val root = LinearLayout(this)
     root.orientation = LinearLayout.VERTICAL
     root.gravity = Gravity.CENTER
-    root.layoutDirection = View.LAYOUT_DIRECTION_RTL
+    root.layoutDirection =
+      if (AppLanguage.isRtl(AppLanguage.get(this))) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
     root.setBackgroundColor(Color.parseColor("#FFF7F7"))
     root.setPadding(dp(28), dp(48), dp(28), dp(48))
 
@@ -116,15 +117,15 @@ class CountdownActivity : Activity() {
       return tv
     }
 
-    root.addView(text("לא התקבל אישור", 28f, "#D1343A", true))
-    root.addView(text("בדקת שכל הילדים יצאו מהרכב?", 20f, "#16213E", false))
-    root.addView(text("מתקשרים ל$name בעוד", 18f, "#5A6479", false))
+    root.addView(text(NativeTexts.get(this, "no_confirmation"), 28f, "#D1343A", true))
+    root.addView(text(NativeTexts.get(this, "check_children"), 20f, "#16213E", false))
+    root.addView(text(NativeTexts.get(this, "calling_in", "name" to name), 18f, "#5A6479", false))
 
     countText = text("", 96f, "#D1343A", true)
     root.addView(countText)
 
     val ack = Button(this)
-    ack.text = "ראיתי — בטל שיחה"
+    ack.text = NativeTexts.get(this, "ack_cancel_call")
     ack.textSize = 22f
     ack.setTextColor(Color.WHITE)
     // אותם צבעים ופינות מעוגלות כמו באפליקציה (עיצוב 2).
@@ -148,7 +149,7 @@ class CountdownActivity : Activity() {
     root.addView(ack)
 
     val callNow = Button(this)
-    callNow.text = "התקשר עכשיו"
+    callNow.text = NativeTexts.get(this, "call_now")
     callNow.textSize = 16f
     val callLp = LinearLayout.LayoutParams(
       LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT

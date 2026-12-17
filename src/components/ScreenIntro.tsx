@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { theme } from '../theme';
 import { IconName } from './Icon';
 import { IconBadge } from './Card';
+import { t } from '../i18n';
 
 /**
  * ראש מסך אחיד: נקודות התקדמות (בהגדרה הראשונית), אייקון, כותרת והסבר.
@@ -29,7 +30,7 @@ export function ScreenIntro({
   return (
     <View style={styles.wrap}>
       {step && steps ? (
-        <View style={styles.dots} accessibilityLabel={`שלב ${step} מתוך ${steps}`}>
+        <View style={styles.dots} accessibilityLabel={t('שלב {step} מתוך {steps}', { step, steps })}>
           {Array.from({ length: steps }, (_, i) => (
             <View key={i} style={[styles.dot, i < step ? styles.dotDone : null, i === step - 1 ? styles.dotNow : null]} />
           ))}

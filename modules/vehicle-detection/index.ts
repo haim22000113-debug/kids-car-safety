@@ -45,6 +45,10 @@ interface VehicleDetectionNativeModule extends NativeModule {
   setCarDevices(devices: CarDevice[]): void;
   getCarDevices(): CarDevice[];
   testAlarm(): AlarmTestResult;
+  getAppLanguage(): string;
+  isAppLanguageChosen(): boolean;
+  setAppLanguage(language: string): boolean;
+  restartApp(): void;
 }
 
 /** מכשיר בלוטות' (הרכב). הכתובת נשמרת רק בטלפון. */
@@ -313,4 +317,47 @@ export function setMovementEvidence(movingSince: number, updatedAt: number, requ
 export function testAlarm(): AlarmTestResult | null {
   if (!isSupported()) return null;
   return safe(() => native!.testAlarm(), null);
+}
+
+/**
+ * שפת האפליקציה, שמורה בצד הנייטיב (ההתראות והאזעקה נשלחות משם, בשפה הזו).
+ * null כשאין מודול (אייפון, web, בדיקות).
+ */
+export function getAppLanguage(): string | null {
+  if (!isSupported()) return null;
+  try {
+    return native!.getAppLanguage();
+  } catch {
+    return null;
+  }
+}
+
+/** האם ההורה כבר בחר שפה. בלי מודול - null (לא ידוע). */
+export function isAppLanguageChosen(): boolean | null {
+  if (!isSupported()) return null;
+  try {
+    return native!.isAppLanguageChosen();
+  } catch {
+    return null;
+  }
+}
+
+export function setAppLanguage(language: string): boolean {
+  if (!isSupported()) return false;
+  try {
+    return native!.setAppLanguage(language);
+  } catch {
+    return false;
+  }
+}
+
+/** טוען את האפליקציה מחדש (אחרי החלפת שפה). false אם אין מודול. */
+export function restartApp(): boolean {
+  if (!isSupported()) return false;
+  try {
+    native!.restartApp();
+    return true;
+  } catch {
+    return false;
+  }
 }

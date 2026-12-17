@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TextInput, StyleSheet, KeyboardTypeOptions } from 'react-native';
 import { theme } from '../theme';
-import { INPUT_RIGHT, TEXT_RIGHT } from '../i18n/rtl';
+import { INPUT_START, TEXT_START } from '../i18n/rtl';
 
 interface Props {
   label: string;
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.medium,
     color: theme.colors.textSecondary,
     marginBottom: theme.spacing.xs + 2,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   input: {
     minHeight: theme.minTouchTarget,
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.regular,
     color: theme.colors.textPrimary,
     backgroundColor: theme.colors.surfaceMuted,
-    textAlign: INPUT_RIGHT,
+    textAlign: INPUT_START,
   },
   inputError: {
     borderColor: theme.colors.danger,
@@ -79,6 +79,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption,
     fontFamily: theme.fonts.regular,
     marginTop: theme.spacing.xs,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
 });

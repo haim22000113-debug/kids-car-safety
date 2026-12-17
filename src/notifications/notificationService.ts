@@ -4,6 +4,7 @@ import { Trip, ReminderSettings } from '../models';
 import { config } from '../config';
 import { getReminderDefs, getTripStartNotificationDefs } from './reminderLogic';
 import { AUTO_CALL_SUPPORTED } from '../content/autoCall';
+import { t } from '../i18n';
 
 export { isReminderDeadlinePassed, getTripActiveReminderMinutes } from './reminderLogic';
 
@@ -123,7 +124,7 @@ export const ACTION_CONFIRM_SAFE = 'CONFIRM_SAFE';
   Notifications.setNotificationCategoryAsync(WARNING_CATEGORY, [
     {
       identifier: ACTION_CONFIRM_SAFE,
-      buttonTitle: 'ראיתי, אני מטפל',
+      buttonTitle: t('ראיתי, אני מטפל'),
       options: { opensAppToForeground: true },
     },
   ]).catch(() => {
@@ -140,8 +141,8 @@ if (Platform.OS === 'android') {
    * התראות - ואז הם מאבדים גם את האזהרות שבאמת חשובות.
    */
   Notifications.setNotificationChannelAsync(WARNING_CHANNEL_GENTLE, {
-    name: 'אזהרה ראשונה',
-    description: 'התזכורת הראשונה כשזוהתה יציאה מהרכב.',
+    name: t('אזהרה ראשונה'),
+    description: t('התזכורת הראשונה כשזוהתה יציאה מהרכב.'),
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'default',
     enableVibrate: true,
@@ -167,8 +168,8 @@ if (Platform.OS === 'android') {
    * בשלב הזה כבר עברו ארבע דקות בלי שום תגובה, וזה מצדיק את הכל.
    */
   Notifications.setNotificationChannelAsync(WARNING_CHANNEL_URGENT, {
-    name: 'אזהרה דחופה',
-    description: 'מושמעת כשלא הגיבו לאזהרה הראשונה. מומלץ לא לכבות.',
+    name: t('אזהרה דחופה'),
+    description: t('מושמעת כשלא הגיבו לאזהרה הראשונה. מומלץ לא לכבות.'),
     importance: Notifications.AndroidImportance.MAX,
     // שם הקובץ בלבד, בלי נתיב. הפלאגין מעתיק אותו לתוך האפליקציה
     // בזמן הבנייה לפי הרשימה ב-app.json.
@@ -188,7 +189,7 @@ if (Platform.OS === 'android') {
   // תזכורות המצב הידני. חזקות, אבל לא בעוצמת שעון מעורר - הן נשלחות
   // בעקבות פעולה של ההורה ולא בעקבות חשד.
   Notifications.setNotificationChannelAsync(REMINDER_CHANNEL, {
-    name: 'בדיקת בטיחות',
+    name: t('בדיקת בטיחות'),
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'default',
     enableVibrate: true,
@@ -201,7 +202,7 @@ if (Platform.OS === 'android') {
   // הורה שמקבל צליל בכל פעם שהוא מתחיל נסיעה יכבה את ההתראות כולן,
   // ויאבד גם את האזהרות שבאמת חשובות.
   Notifications.setNotificationChannelAsync(STATUS_CHANNEL, {
-    name: 'מצב נסיעה',
+    name: t('מצב נסיעה'),
     importance: Notifications.AndroidImportance.LOW,
     sound: null,
     enableVibrate: false,
@@ -262,7 +263,7 @@ export async function scheduleSafetyCheckReminders(
     try {
       const id = await Notifications.scheduleNotificationAsync({
         content: {
-          title: 'עוצרים רגע',
+          title: t('עוצרים רגע'),
           body: reminder.body,
           sound: settings.soundEnabled,
           // התזכורות הדחופות מקבלות את אותו כפתור "ראיתי, אני מטפל" כמו
@@ -398,18 +399,18 @@ export async function scheduleWarningLadder(
     {
       at: startedAt + config.FIRST_WARNING_DELAY_SECONDS * 1000,
       channelId: WARNING_CHANNEL_GENTLE,
-      title: 'רגע לפני שאתה ממשיך',
-      body: 'בדקת שכל הילדים יצאו מהרכב?',
+      title: t('רגע לפני שאתה ממשיך'),
+      body: t('בדקת שכל הילדים יצאו מהרכב?'),
       urgent: false,
     },
     {
       at: startedAt + (config.FIRST_WARNING_DELAY_SECONDS + config.SECOND_WARNING_DELAY_SECONDS) * 1000,
       channelId: WARNING_CHANNEL_URGENT,
-      title: 'חשוב לבדוק את הרכב עכשיו',
+      title: t('חשוב לבדוק את הרכב עכשיו'),
       // באייפון אין שיחה אוטומטית - לא מבטיחים אותה. ראה autoCall.ts.
       body: AUTO_CALL_SUPPORTED
-        ? 'לא התקבל אישור. אם לא תאשר, נתקשר לאיש הקשר שלך.'
-        : 'לא התקבל אישור. בדקת שכל הילדים יצאו מהרכב?',
+        ? t('לא התקבל אישור. אם לא תאשר, נתקשר לאיש הקשר שלך.')
+        : t('לא התקבל אישור. בדקת שכל הילדים יצאו מהרכב?'),
       urgent: true,
     },
   ];
@@ -483,8 +484,8 @@ export async function sendTestAlarmNotification(): Promise<boolean> {
   try {
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'בדיקה: כך תישמע האזעקה',
-        body: 'זו רק בדיקה, אין שום דבר לעשות.',
+        title: t('בדיקה: כך תישמע האזעקה'),
+        body: t('זו רק בדיקה, אין שום דבר לעשות.'),
         sound: true,
         priority: Notifications.AndroidNotificationPriority.MAX,
         ...iosAlertFields(true),

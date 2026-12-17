@@ -7,7 +7,7 @@ import { LoadingScreen } from '../../src/components/LoadingScreen';
 import { theme } from '../../src/theme';
 import { Icon } from '../../src/components/Icon';
 import { IconBadge } from '../../src/components/Card';
-import { TEXT_RIGHT } from '../../src/i18n/rtl';
+import { TEXT_START } from '../../src/i18n/rtl';
 import { TripStorage, UserStorage } from '../../src/storage';
 import { Trip, Child, EmergencyContact } from '../../src/models';
 import { trackEvent } from '../../src/analytics/analyticsService';
@@ -16,6 +16,7 @@ import { cancelReminders } from '../../src/notifications/notificationService';
 import { isReminderDeadlinePassed } from '../../src/notifications/reminderLogic';
 import { callEmergencyContact } from '../../src/services/callService';
 import * as protectionService from '../../src/services/protectionService';
+import { t } from '../../src/i18n';
 
 // End Trip / Safety Check (סעיף 11-12) - המסך החשוב ביותר במוצר.
 export default function SafetyCheck() {
@@ -50,7 +51,7 @@ export default function SafetyCheck() {
       .catch(() => {
         if (!mounted) return;
         // מסך קריטי ביותר - אף פעם לא נשארים תקועים כאן בלי שום פתח (סעיף 27).
-        setError('לא הצלחנו לטעון את פרטי הנסיעה. נסה שוב.');
+        setError(t('לא הצלחנו לטעון את פרטי הנסיעה. נסה שוב.'));
       });
     return () => {
       mounted = false;
@@ -104,11 +105,11 @@ export default function SafetyCheck() {
       <SafeAreaView style={styles.container}>
         <View style={styles.content}>
           <IconBadge name="checkmark" color={theme.colors.textOnPrimary} background={theme.colors.success} size={88} halo />
-          <Text style={styles.confirmedTitle}>מעולה</Text>
-          <Text style={styles.confirmedText}>כל הילדים מסומנים כיצאו מהרכב.</Text>
+          <Text style={styles.confirmedTitle}>{t('מעולה')}</Text>
+          <Text style={styles.confirmedText}>{t('כל הילדים מסומנים כיצאו מהרכב.')}</Text>
         </View>
         <View style={styles.footer}>
-          <Button title="סיום" onPress={onFinish} />
+          <Button title={t('סיום')} onPress={onFinish} />
         </View>
       </SafeAreaView>
     );
@@ -118,8 +119,8 @@ export default function SafetyCheck() {
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
         <IconBadge name="car-sport" color={theme.colors.primary} background={theme.colors.primarySoft} size={80} halo />
-        <Text style={[styles.title, { marginTop: theme.spacing.lg }]}>עוצרים רגע.</Text>
-        <Text style={styles.subtitle}>מי יצא מהרכב?</Text>
+        <Text style={[styles.title, { marginTop: theme.spacing.lg }]}>{t('עוצרים רגע.')}</Text>
+        <Text style={styles.subtitle}>{t('מי יצא מהרכב?')}</Text>
 
         <View style={styles.childrenList}>
           {children.length > 0 ? (
@@ -132,28 +133,30 @@ export default function SafetyCheck() {
               </View>
             ))
           ) : (
-            <Text style={styles.childRow}>לא נבחרו ילדים לנסיעה זו</Text>
+            <Text style={styles.childRow}>{t('לא נבחרו ילדים לנסיעה זו')}</Text>
           )}
         </View>
 
         <View style={styles.questionRow}>
           <Icon name="eye-outline" size={20} color={theme.colors.primary} />
-          <Text style={styles.question}>בדקת את המושב האחורי?</Text>
+          <Text style={styles.question}>{t('בדקת את המושב האחורי?')}</Text>
         </View>
 
         {noResponse ? (
           <View style={styles.noResponseBanner} accessibilityLiveRegion="polite">
             <Text style={styles.noResponseText}>
-              לא התקבלה תגובה. בדוק את הרכב עכשיו{emergencyContact ? ' או צור קשר עם איש הקשר שלך.' : '.'}
+              {emergencyContact
+                ? t('לא התקבלה תגובה. בדוק את הרכב עכשיו או צור קשר עם איש הקשר שלך.')
+                : t('לא התקבלה תגובה. בדוק את הרכב עכשיו.')}
             </Text>
           </View>
         ) : null}
       </View>
       <View style={styles.footer}>
-        <Button title="כן, כולם יצאו" icon="checkmark-circle" onPress={onConfirm} loading={saving} />
+        <Button title={t('כן, כולם יצאו')} icon="checkmark-circle" onPress={onConfirm} loading={saving} />
         {noResponse && emergencyContact ? (
           <Button
-            title={`התקשר ל${emergencyContact.name}`}
+            title={t('התקשר ל{name}', { name: emergencyContact.name })}
             variant="danger"
             icon="call"
             onPress={onCallEmergencyContact}
@@ -215,7 +218,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.subtitle - 1,
     fontFamily: theme.fonts.medium,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     paddingVertical: theme.spacing.md,
   },
   question: {

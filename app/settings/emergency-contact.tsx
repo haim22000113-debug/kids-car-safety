@@ -6,13 +6,14 @@ import { TextField } from '../../src/components/TextField';
 import { Button } from '../../src/components/Button';
 import { theme } from '../../src/theme';
 import { ScreenIntro } from '../../src/components/ScreenIntro';
-import { TEXT_RIGHT } from '../../src/i18n/rtl';
+import { TEXT_START } from '../../src/i18n/rtl';
 import { AUTO_CALL_SUPPORTED } from '../../src/content/autoCall';
 import { UserStorage } from '../../src/storage';
 import { trackEvent } from '../../src/analytics/analyticsService';
 import { AnalyticsEvent } from '../../src/analytics/events';
 import { syncNativeConfig } from '../../src/services/protectionService';
 import { buildContactBriefing } from '../../src/content/contactBriefing';
+import { t } from '../../src/i18n';
 
 // Emergency Contact (סעיף 15) - נגיש גם מ-Onboarding וגם מ-Settings.
 export default function EmergencyContact() {
@@ -41,11 +42,11 @@ export default function EmergencyContact() {
     const trimmedName = name.trim();
     const trimmedPhone = phone.trim();
     if (!trimmedName || !trimmedPhone) {
-      setError('אנא מלא שם ומספר טלפון');
+      setError(t('אנא מלא שם ומספר טלפון'));
       return;
     }
     if (trimmedPhone.replace(/[^0-9]/g, '').length < 9) {
-      setError('מספר הטלפון לא תקין');
+      setError(t('מספר הטלפון לא תקין'));
       return;
     }
 
@@ -97,18 +98,18 @@ export default function EmergencyContact() {
         backFallback="/settings"
         footer={
           <>
-            <Button title={`שלח הודעה ל${name.trim()}`} icon="share-social-outline" onPress={sendBriefing} />
-            <Button title="המשך" variant="ghost" onPress={finish} style={styles.skipButton} />
+            <Button title={t('שלח הודעה ל{name}', { name: name.trim() })} icon="share-social-outline" onPress={sendBriefing} />
+            <Button title={t('המשך')} variant="ghost" onPress={finish} style={styles.skipButton} />
           </>
         }
       >
         <ScreenIntro
           icon="chatbubble-ellipses-outline"
-          title={`כדאי לספר ל${name.trim()}`}
+          title={t('כדאי לספר ל{name}', { name: name.trim() })}
           subtitle={
             AUTO_CALL_SUPPORTED
-              ? 'אם האפליקציה תתקשר, השיחה תגיע מהמספר שלך ואף אחד לא ידבר. שלח הודעה קצרה שמסבירה מה לעשות אם זה קורה:'
-              : 'שלח הודעה קצרה שמסבירה למה אולי תתקשר מתוך האפליקציה:'
+              ? t('אם האפליקציה תתקשר, השיחה תגיע מהמספר שלך ואף אחד לא ידבר. שלח הודעה קצרה שמסבירה מה לעשות אם זה קורה:')
+              : t('שלח הודעה קצרה שמסבירה למה אולי תתקשר מתוך האפליקציה:')
           }
         />
         <Text style={styles.preview}>{briefing}</Text>
@@ -126,42 +127,42 @@ export default function EmergencyContact() {
       backFallback="/settings"
       footer={
         <>
-          <Button title="שמור" onPress={onSave} loading={saving} />
+          <Button title={t('שמור')} onPress={onSave} loading={saving} />
           {fromOnboarding ? (
-            <Button title="דלג לבינתיים" variant="ghost" onPress={onSkip} style={styles.skipButton} />
+            <Button title={t('דלג לבינתיים')} variant="ghost" onPress={onSkip} style={styles.skipButton} />
           ) : null}
         </>
       }
     >
       <ScreenIntro
         icon="call"
-        title="איש קשר לחירום"
+        title={t('איש קשר לחירום')}
         subtitle={
           AUTO_CALL_SUPPORTED
-            ? 'אם לא תאשר שראית את ההתראות תוך ארבע דקות, נתקשר לאדם הזה.'
-            : 'בזמן אזהרה, לחיצה אחת תתקשר לאדם הזה. באייפון האפליקציה לא יכולה להתקשר בעצמה.'
+            ? t('אם לא תאשר שראית את ההתראות תוך ארבע דקות, נתקשר לאדם הזה.')
+            : t('בזמן אזהרה, לחיצה אחת תתקשר לאדם הזה. באייפון האפליקציה לא יכולה להתקשר בעצמה.')
         }
         step={fromOnboarding ? 3 : undefined}
         steps={fromOnboarding ? 4 : undefined}
       />
 
       <TextField
-        label="שם"
+        label={t('שם')}
         value={name}
         onChangeText={(text) => {
           setName(text);
           if (error) setError(null);
         }}
-        placeholder="לדוגמה: אמא"
+        placeholder={t('לדוגמה: אמא')}
       />
       <TextField
-        label="מספר טלפון"
+        label={t('מספר טלפון')}
         value={phone}
         onChangeText={(text) => {
           setPhone(text.replace(/[^0-9-]/g, ''));
           if (error) setError(null);
         }}
-        placeholder="לדוגמה: 0501234567"
+        placeholder={t('לדוגמה: 0501234567')}
         keyboardType="phone-pad"
         error={error}
       />
@@ -193,7 +194,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 4,
     padding: theme.spacing.md,
     lineHeight: 23,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   skipButton: {
     marginTop: theme.spacing.sm,

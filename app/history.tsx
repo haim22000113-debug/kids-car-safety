@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../src/theme';
-import { TEXT_RIGHT } from '../src/i18n/rtl';
+import { TEXT_START } from '../src/i18n/rtl';
 import { TripStorage } from '../src/storage';
 import { Trip } from '../src/models';
 import { formatDateTime, formatDuration } from '../src/utils/format';
@@ -11,19 +11,20 @@ import { LoadingScreen } from '../src/components/LoadingScreen';
 import { ScreenHeader } from '../src/components/ScreenHeader';
 import { Icon } from '../src/components/Icon';
 import { IconBadge } from '../src/components/Card';
+import { t } from '../src/i18n';
 
 // Trip History (סעיף 18) - בלי גרפים, רשימה פשוטה.
 function tripStatusLabel(trip: Trip): string {
   if (trip.status === 'CONFIRMED') {
-    if (trip.skippedSafetyCheck) return 'הילדים לא היו איתך';
+    if (trip.skippedSafetyCheck) return t('הילדים לא היו איתך');
     if (trip.endTime && trip.confirmedAt) {
       const gapMs = new Date(trip.confirmedAt).getTime() - new Date(trip.endTime).getTime();
-      if (gapMs > 90 * 1000) return 'אושר אחרי תזכורת';
+      if (gapMs > 90 * 1000) return t('אושר אחרי תזכורת');
     }
-    return 'אושר';
+    return t('אושר');
   }
-  if (trip.status === 'TRIP_ACTIVE') return 'בנסיעה פעילה';
-  return 'לא אושר שהילדים יצאו';
+  if (trip.status === 'TRIP_ACTIVE') return t('בנסיעה פעילה');
+  return t('לא אושר שהילדים יצאו');
 }
 
 type Tone = { icon: React.ComponentProps<typeof Icon>['name']; fg: string; bg: string };
@@ -48,7 +49,7 @@ export default function History() {
         setLoading(false);
       })
       .catch(() => {
-        setError('לא הצלחנו לטעון את היסטוריית הנסיעות. נסה שוב.');
+        setError(t('לא הצלחנו לטעון את היסטוריית הנסיעות. נסה שוב.'));
         setLoading(false);
       });
   }, []);
@@ -65,12 +66,12 @@ export default function History() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <ScreenHeader title="הנסיעות שלי" fallback="/home" />
+      <ScreenHeader title={t('הנסיעות שלי')} fallback="/home" />
 
       {trips.length === 0 ? (
         <View style={styles.emptyWrap}>
           <IconBadge name="car-outline" color={theme.colors.primary} background={theme.colors.primarySoft} size={72} />
-          <Text style={styles.empty}>עדיין לא היו נסיעות. אחרי הנסיעה הראשונה שלך היא תופיע כאן.</Text>
+          <Text style={styles.empty}>{t('עדיין לא היו נסיעות. אחרי הנסיעה הראשונה שלך היא תופיע כאן.')}</Text>
         </View>
       ) : (
         <FlatList
@@ -133,12 +134,12 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.semibold,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   rowStatus: {
     fontSize: theme.typography.caption + 1,
     fontFamily: theme.fonts.regular,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginTop: 2,
   },
   duration: { flexDirection: 'row', alignItems: 'center', gap: 4 },

@@ -108,8 +108,8 @@ object HealthCheck {
   private fun notifyProblem(context: Context) {
     try {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val channel = NotificationChannel(CHANNEL_ID, "מצב ההגנה", NotificationManager.IMPORTANCE_HIGH)
-        channel.description = "כשההגנה האוטומטית לא פועלת במלואה, למשל כי הרשאה נלקחה."
+        val channel = NotificationChannel(CHANNEL_ID, NativeTexts.get(context, "health_channel_name"), NotificationManager.IMPORTANCE_HIGH)
+        channel.description = NativeTexts.get(context, "health_channel_desc")
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
           .createNotificationChannel(channel)
       }
@@ -122,10 +122,10 @@ object HealthCheck {
       )
       val iconId = context.resources.getIdentifier("notification_icon", "drawable", context.packageName)
         .takeIf { it != 0 } ?: android.R.drawable.ic_dialog_alert
-      val body = "חסרה הרשאה או הגדרה, ולכן אזהרה עלולה לא להגיע. לחץ כדי לתקן."
+      val body = NativeTexts.get(context, "health_body")
       val builder = NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(iconId)
-        .setContentTitle("ההגנה לא פועלת במלואה")
+        .setContentTitle(NativeTexts.get(context, "health_title"))
         .setContentText(body)
         .setStyle(NotificationCompat.BigTextStyle().bigText(body))
         .setPriority(NotificationCompat.PRIORITY_HIGH)

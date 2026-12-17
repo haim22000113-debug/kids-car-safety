@@ -6,7 +6,7 @@ import { Button } from '../src/components/Button';
 import { Checkbox } from '../src/components/Checkbox';
 import { theme } from '../src/theme';
 import { ScreenIntro } from '../src/components/ScreenIntro';
-import { TEXT_RIGHT } from '../src/i18n/rtl';
+import { TEXT_START } from '../src/i18n/rtl';
 import { DisclaimerStorage, UserStorage } from '../src/storage';
 import {
   DISCLAIMER_TITLE,
@@ -15,6 +15,7 @@ import {
   DISCLAIMER_EMERGENCY,
   DISCLAIMER_CHECKBOX_LABEL,
 } from '../src/content/disclaimer';
+import { t } from '../src/i18n';
 
 /**
  * מסך האזהרה. חוסם את הכניסה לאפליקציה עד שההורה מאשר במפורש.
@@ -70,7 +71,7 @@ export default function Disclaimer() {
 
       <View style={styles.footer}>
         <Button
-          title="אני מאשר וממשיך"
+          title={t('אני מאשר וממשיך')}
           onPress={onAccept}
           disabled={!accepted}
           loading={saving}
@@ -99,7 +100,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 24,
     marginBottom: theme.spacing.lg,
   },
@@ -123,7 +124,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 22,
   },
   emergencyBox: {
@@ -136,7 +137,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     color: theme.colors.danger,
     fontFamily: theme.fonts.medium,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 24,
   },
   footer: {

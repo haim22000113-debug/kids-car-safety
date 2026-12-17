@@ -9,6 +9,7 @@ import {
   isFalseAlarm,
   submitWarningFeedback,
 } from '../services/warningFeedback';
+import { t } from '../i18n';
 
 interface Props {
   warningAt: number;
@@ -34,10 +35,10 @@ export function WarningFeedbackCard({ warningAt, onDone }: Props) {
     }
     setThanks(
       isFalseAlarm(verdict)
-        ? 'תודה. רשמנו את זה ביומן, וזה יעזור לנו לתקן.'
+        ? t('תודה. רשמנו את זה ביומן, וזה יעזור לנו לתקן.')
         : verdict === 'LATE'
-          ? 'תודה. רשמנו את זה ביומן.'
-          : 'תודה! טוב לדעת שזה עובד.'
+          ? t('תודה. רשמנו את זה ביומן.')
+          : t('תודה! טוב לדעת שזה עובד.')
     );
     setStep('thanks');
     setTimeout(onDone, 2500);
@@ -49,9 +50,9 @@ export function WarningFeedbackCard({ warningAt, onDone }: Props) {
       style={({ pressed }) => [styles.option, pressed && styles.pressed]}
       onPress={() => answer(verdict)}
       accessibilityRole="button"
-      accessibilityLabel={VERDICT_LABELS[verdict]}
+      accessibilityLabel={t(VERDICT_LABELS[verdict])}
     >
-      <Text style={styles.optionText}>{VERDICT_LABELS[verdict]}</Text>
+      <Text style={styles.optionText}>{t(VERDICT_LABELS[verdict])}</Text>
     </Pressable>
   );
 
@@ -61,7 +62,7 @@ export function WarningFeedbackCard({ warningAt, onDone }: Props) {
         <Text style={styles.title}>{thanks}</Text>
       ) : (
         <>
-          <Text style={styles.title}>האזהרה של {formatWarningTime(warningAt)} הייתה במקום?</Text>
+          <Text style={styles.title}>{t('האזהרה של {time} הייתה במקום?', { time: formatWarningTime(warningAt) })}</Text>
           {step === 'ask' ? (
             <>
               <View style={styles.row}>
@@ -69,27 +70,27 @@ export function WarningFeedbackCard({ warningAt, onDone }: Props) {
                   style={({ pressed }) => [styles.option, styles.half, pressed && styles.pressed]}
                   onPress={() => setStep('yes')}
                   accessibilityRole="button"
-                  accessibilityLabel="כן, יצאתי מהרכב"
+                  accessibilityLabel={t('כן, יצאתי מהרכב')}
                 >
                   <View style={styles.optionRow}>
                     <Icon name="thumbs-up-outline" size={18} color={theme.colors.primary} />
-                    <Text style={styles.optionText}>כן</Text>
+                    <Text style={styles.optionText}>{t('כן')}</Text>
                   </View>
                 </Pressable>
                 <Pressable
                   style={({ pressed }) => [styles.option, styles.half, pressed && styles.pressed]}
                   onPress={() => setStep('no')}
                   accessibilityRole="button"
-                  accessibilityLabel="לא, זו הייתה טעות"
+                  accessibilityLabel={t('לא, זו הייתה טעות')}
                 >
                   <View style={styles.optionRow}>
                     <Icon name="thumbs-down-outline" size={18} color={theme.colors.primary} />
-                    <Text style={styles.optionText}>לא, טעות</Text>
+                    <Text style={styles.optionText}>{t('לא, טעות')}</Text>
                   </View>
                 </Pressable>
               </View>
               <Pressable onPress={() => answer('UNSURE')} accessibilityRole="button" style={styles.skip}>
-                <Text style={styles.skipText}>לא זוכר</Text>
+                <Text style={styles.skipText}>{t('לא זוכר')}</Text>
               </Pressable>
             </>
           ) : (

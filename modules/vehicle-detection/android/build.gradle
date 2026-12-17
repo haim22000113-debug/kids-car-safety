@@ -62,4 +62,8 @@ dependencies {
   // כ-implementation ולא כ-api, הוא לא יהיה זמין לנו בקומפילציה.
   // הגרסה כאן היא רצפה בלבד: Gradle יבחר את הגבוהה מבין כל המודולים.
   implementation 'androidx.core:core-ktx:1.13.1'
+
+  // I18nUtil (כיוון ימין/שמאל לפי שפת האפליקציה) ו-ReactHost.reload (מעבר שפה).
+  // בלי גרסה: תוסף הבנייה של React Native קובע אותה, כמו ב-expo-localization.
+  implementation 'com.facebook.react:react-android'
 }

@@ -9,7 +9,7 @@ export type IconName = React.ComponentProps<typeof Ionicons>['name'];
  * אימוג'י נראים אחרת בכל טלפון (סמסונג, פיקסל, אייפון) ולא מתאימים לצבעי
  * המצב. אייקון וקטורי מקבל את הצבע שלנו ונראה אותו דבר בכל מכשיר.
  *
- * שים לב לכיוון: אייקונים לא מתהפכים לבד ב-RTL. "חזור" = chevron-forward.
+ * שים לב לכיוון: אייקונים לא מתהפכים לבד. לחצים - ICON_BACK / ICON_FORWARD מ-i18n/rtl.
  */
 export function Icon({
   name,

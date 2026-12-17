@@ -1,4 +1,5 @@
 import { ReminderSettings, DEFAULT_TRIP_ACTIVE_REMINDER_MINUTES } from '../models';
+import { t } from '../i18n';
 
 export interface ReminderDef {
   minutes: number;
@@ -29,9 +30,9 @@ export interface TripStartNotificationDef {
  */
 export function getReminderDefs(settings: ReminderSettings): ReminderDef[] {
   return [
-    { minutes: settings.firstReminderMinutes, body: 'בדקת שהילדים יצאו מהרכב?', urgent: false },
-    { minutes: settings.secondReminderMinutes, body: 'חשוב לבדוק את הרכב עכשיו.', urgent: true },
-    { minutes: settings.thirdReminderMinutes, body: 'לא התקבלה תגובה. בדוק את הרכב.', urgent: true },
+    { minutes: settings.firstReminderMinutes, body: t('בדקת שהילדים יצאו מהרכב?'), urgent: false },
+    { minutes: settings.secondReminderMinutes, body: t('חשוב לבדוק את הרכב עכשיו.'), urgent: true },
+    { minutes: settings.thirdReminderMinutes, body: t('לא התקבלה תגובה. בדוק את הרכב.'), urgent: true },
   ];
 }
 
@@ -63,15 +64,15 @@ export function getTripStartNotificationDefs(
   return [
     {
       minutes: 0,
-      title: wish ?? 'נסיעה פעילה',
-      body: 'הנסיעה החלה. בסיומה נזכיר לך לבדוק שכל הילדים יצאו מהרכב.',
+      title: wish ?? t('נסיעה פעילה'),
+      body: t('הנסיעה החלה. בסיומה נזכיר לך לבדוק שכל הילדים יצאו מהרכב.'),
       sticky: true,
       useSound: false,
     },
     {
       minutes: getTripActiveReminderMinutes(settings),
-      title: 'הנסיעה עדיין פעילה',
-      body: 'הגעת ליעד? בדוק שכל הילדים יצאו מהרכב.',
+      title: t('הנסיעה עדיין פעילה'),
+      body: t('הגעת ליעד? בדוק שכל הילדים יצאו מהרכב.'),
       sticky: false,
       useSound: true,
     },

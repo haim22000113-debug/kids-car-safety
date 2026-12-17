@@ -217,17 +217,17 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
       VehicleDetectionStore.setLowBatteryWarnedAt(context, nowMs)
 
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val channel = NotificationChannel(BATTERY_CHANNEL_ID, "סוללה חלשה", NotificationManager.IMPORTANCE_DEFAULT)
-        channel.description = "כשהסוללה חלשה בתחילת נסיעה. טלפון כבוי לא יכול להזהיר."
+        val channel = NotificationChannel(BATTERY_CHANNEL_ID, NativeTexts.get(context, "battery_channel_name"), NotificationManager.IMPORTANCE_DEFAULT)
+        channel.description = NativeTexts.get(context, "battery_channel_desc")
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
           .createNotificationChannel(channel)
       }
       val iconId = context.resources.getIdentifier("notification_icon", "drawable", context.packageName)
         .takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
-      val body = "אם הטלפון ייכבה, ההגנה תיפסק. כדאי לחבר אותו למטען."
+      val body = NativeTexts.get(context, "battery_body")
       val builder = NotificationCompat.Builder(context, BATTERY_CHANNEL_ID)
         .setSmallIcon(iconId)
-        .setContentTitle("הסוללה חלשה ($percent%)")
+        .setContentTitle(NativeTexts.get(context, "battery_title", "percent" to percent))
         .setContentText(body)
         .setStyle(NotificationCompat.BigTextStyle().bigText(body))
         .setAutoCancel(true)
@@ -248,11 +248,11 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
 
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(iconId)
-      .setContentTitle("עוצרים רגע")
-      .setContentText("יצאת מהרכב — בדקת שכל הילדים יצאו?")
+      .setContentTitle(NativeTexts.get(context, "gentle_title"))
+      .setContentText(NativeTexts.get(context, "gentle_text"))
       .setStyle(
         NotificationCompat.BigTextStyle()
-          .bigText("יצאת מהרכב — בדקת שכל הילדים יצאו? הקש כדי לאשר.")
+          .bigText(NativeTexts.get(context, "gentle_big"))
       )
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -264,7 +264,7 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
 
     // הכפתור שעוצר הכל, כולל השיחה לאיש הקשר. "ראיתי" ולא "כולם יצאו":
     // ההורה רק צריך להגיד שהוא ראה ומטפל, לא להוכיח שהילדים כבר בחוץ.
-    builder.addAction(0, "ראיתי, אני מטפל", EscalationScheduler.acknowledgeIntent(context))
+    builder.addAction(0, NativeTexts.get(context, "ack"), EscalationScheduler.acknowledgeIntent(context))
 
     /**
      * בלי FLAG_INSISTENT ובלי צליל אזעקה, בכוונה.
@@ -292,10 +292,10 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
 
     val channel = NotificationChannel(
       CHANNEL_ID,
-      "אזהרה ראשונה",
+      NativeTexts.get(context, "gentle_channel_name"),
       NotificationManager.IMPORTANCE_HIGH
     ).apply {
-      description = "התזכורת הראשונה כשזוהתה יציאה מהרכב."
+      description = NativeTexts.get(context, "gentle_channel_desc")
       enableVibration(true)
       vibrationPattern = longArrayOf(0, 300, 150, 300)
       lockscreenVisibility = Notification.VISIBILITY_PUBLIC

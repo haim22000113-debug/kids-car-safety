@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../src/components/Button';
 import { theme } from '../src/theme';
 import { IconBadge } from '../src/components/Card';
+import { t } from '../src/i18n';
 
 /** מסך האישור אחרי ש"כולם איתי" (סעיף 17). */
 export default function SafeConfirmation() {
@@ -12,11 +13,11 @@ export default function SafeConfirmation() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.content}>
         <IconBadge name="checkmark" color={theme.colors.textOnPrimary} background={theme.colors.success} size={88} halo />
-        <Text style={styles.title}>מעולה</Text>
-        <Text style={styles.body}>הנסיעה נסגרה. נסיעה טובה בפעם הבאה.</Text>
+        <Text style={styles.title}>{t('מעולה')}</Text>
+        <Text style={styles.body}>{t('הנסיעה נסגרה. נסיעה טובה בפעם הבאה.')}</Text>
       </View>
       <View style={styles.footer}>
-        <Button title="סיום" onPress={() => router.replace('/home')} />
+        <Button title={t('סיום')} onPress={() => router.replace('/home')} />
       </View>
     </SafeAreaView>
   );

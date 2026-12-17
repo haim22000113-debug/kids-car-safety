@@ -1,5 +1,10 @@
+import { t } from '../i18n';
+
 /**
  * ברכות אישיות במקום "שלום" קבוע.
+ *
+ * הנוסחים כאן בעברית והם גם מפתחות התרגום (t). כל שפה צריכה נוסח שונה לכל
+ * וריאנט, אחרת "נוסח אחר" יחזור על אותו טקסט.
  *
  * הכל כאן פונקציות טהורות: השעה והאקראיות מגיעות מבחוץ, כדי שאפשר לבדוק
  * אותן בלי לחכות לשעה מסוימת ביום ובלי תוצאות שמשתנות בין הרצות.
@@ -45,14 +50,14 @@ export function pickDifferent(count: number, previous: number | undefined, rando
 /** ברכה לפי שעה ביום: "בוקר טוב", "צהריים נעימים" וכו'. */
 export function timeOfDayGreeting(now: Date, variant = 0): string {
   const options = greetingsFor(now);
-  return options[variant % options.length];
+  return t(options[variant % options.length]);
 }
 
 /** שורת הפתיחה במסך הבית, למשל "צהריים טובים, דנה". */
 export function personalGreeting(name: string, now: Date, variant = 0): string {
   const trimmed = name.trim();
   const greeting = timeOfDayGreeting(now, variant);
-  return trimmed ? `${greeting}, ${trimmed}` : greeting;
+  return trimmed ? t('{greeting}, {name}', { greeting, name: trimmed }) : greeting;
 }
 
 /**
@@ -83,7 +88,7 @@ export function wishIndexOf(trip: { wishIndex?: number; startTime: string }): nu
 export function joinHebrewNames(names: string[]): string {
   const clean = names.map((n) => n.trim()).filter(Boolean);
   if (clean.length <= 1) return clean.join('');
-  return `${clean.slice(0, -1).join(', ')} ו${clean[clean.length - 1]}`;
+  return t('{list} ו{last}', { list: clean.slice(0, -1).join(', '), last: clean[clean.length - 1] });
 }
 
 /**
@@ -95,5 +100,5 @@ export function joinHebrewNames(names: string[]): string {
 export function tripWish(index: number, childNames: string[] = []): string {
   const wish = TRIP_WISHES[index % TRIP_WISHES.length];
   const names = joinHebrewNames(childNames);
-  return names ? `${wish.group}, ${names} ${wish.emoji}` : `${wish.solo} ${wish.emoji}`;
+  return names ? `${t(wish.group)}, ${names} ${wish.emoji}` : `${t(wish.solo)} ${wish.emoji}`;
 }

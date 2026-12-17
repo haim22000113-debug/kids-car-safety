@@ -5,11 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../src/components/Button';
 import { LoadingScreen } from '../src/components/LoadingScreen';
 import { theme } from '../src/theme';
-import { TEXT_RIGHT } from '../src/i18n/rtl';
+import { TEXT_START } from '../src/i18n/rtl';
 import { AUTO_CALL_SUPPORTED } from '../src/content/autoCall';
 import { Icon, IconName } from '../src/components/Icon';
 import { IconBadge } from '../src/components/Card';
 import { UserStorage, DisclaimerStorage } from '../src/storage';
+import { isLanguageChosen } from '../src/i18n';
+import { t } from '../src/i18n';
 
 // Welcome (סעיף 6).
 export default function Welcome() {
@@ -26,6 +28,9 @@ export default function Welcome() {
           // הורה קיים: אם הוא עוד לא אישר את האזהרה (למשל שדרג מגרסה
           // קודמת שבה היא לא הייתה) - חוסמים אותו עד שיאשר.
           router.replace(acceptedDisclaimer ? '/home' : '/disclaimer');
+        } else if (isLanguageChosen() === false) {
+          // הורה חדש: קודם בוחרים שפה (עברית, אנגלית, רוסית, ערבית).
+          router.replace('/language');
         } else {
           // הורה חדש: קודם מסך הפתיחה, וממנו ממשיכים לאזהרה.
           setChecking(false);
@@ -34,7 +39,7 @@ export default function Welcome() {
       .catch(() => {
         if (cancelledRef.current) return;
         // סעיף 27 - Error Handling: לא משאירים מסך לבן תקוע, מציגים הודעה עם אפשרות לנסות שוב.
-        setError('לא הצלחנו לטעון את הנתונים שלך. בדוק שהאפליקציה מעודכנת ונסה שוב.');
+        setError(t('לא הצלחנו לטעון את הנתונים שלך. בדוק שהאפליקציה מעודכנת ונסה שוב.'));
         setChecking(false);
       });
   }, []);
@@ -52,14 +57,14 @@ export default function Welcome() {
   }
 
   const features: { icon: IconName; text: string }[] = [
-    { icon: 'car-sport-outline', text: 'בסוף נסיעה שואלת אם כל הילדים יצאו מהרכב' },
+    { icon: 'car-sport-outline', text: t('בסוף נסיעה שואלת אם כל הילדים יצאו מהרכב') },
     {
       icon: 'notifications-outline',
       text: AUTO_CALL_SUPPORTED
-        ? 'אין תשובה? מצלצלת חזק, ואז מתקשרת לאיש קשר שבחרת'
-        : 'אין תשובה? מזכירה שוב, בצליל חזק יותר',
+        ? t('אין תשובה? מצלצלת חזק, ואז מתקשרת לאיש קשר שבחרת')
+        : t('אין תשובה? מזכירה שוב, בצליל חזק יותר'),
     },
-    { icon: 'lock-closed-outline', text: 'הכל נשמר רק בטלפון שלך' },
+    { icon: 'lock-closed-outline', text: t('הכל נשמר רק בטלפון שלך') },
   ];
 
   return (
@@ -67,9 +72,9 @@ export default function Welcome() {
       <View style={styles.content}>
         <IconBadge name="shield-checkmark" color={theme.colors.textOnPrimary} background={theme.colors.primary} size={88} halo />
         <Text style={styles.brand}>Little Shield</Text>
-        <Text style={styles.title}>מי יצא מהרכב?</Text>
+        <Text style={styles.title}>{t('מי יצא מהרכב?')}</Text>
         <Text style={styles.subtitle}>
-          אנחנו עוזרים לך לעצור לרגע ולוודא שכל הילדים יצאו מהרכב.
+          {t('אנחנו עוזרים לך לעצור לרגע ולוודא שכל הילדים יצאו מהרכב.')}
         </Text>
         <View style={styles.features}>
           {features.map((f) => (
@@ -83,7 +88,7 @@ export default function Welcome() {
         </View>
       </View>
       <View style={styles.footer}>
-        <Button title="מתחילים" onPress={() => router.push('/disclaimer')} />
+        <Button title={t('מתחילים')} onPress={() => router.push('/disclaimer')} />
       </View>
     </SafeAreaView>
   );
@@ -146,7 +151,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.medium,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 22,
   },
   footer: {

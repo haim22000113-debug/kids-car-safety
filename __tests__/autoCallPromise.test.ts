@@ -16,7 +16,10 @@ function sourceFiles(dir: string): string[] {
 
 describe('הבטחת שיחה אוטומטית', () => {
   const root = path.join(__dirname, '..');
-  const files = [...sourceFiles(path.join(root, 'app')), ...sourceFiles(path.join(root, 'src'))];
+  // קבצי התרגום מכילים את אותם טקסטים כמפתחות; הבדיקה חלה על הקוד שמשתמש בהם.
+  const files = [...sourceFiles(path.join(root, 'app')), ...sourceFiles(path.join(root, 'src'))].filter(
+    (f) => !f.includes(`${path.sep}translations${path.sep}`)
+  );
 
   it('כל טקסט שמבטיח שיחה תלוי ב-AUTO_CALL_SUPPORTED', () => {
     const offenders = files.filter((f) => {

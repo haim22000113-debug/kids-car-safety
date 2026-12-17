@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { theme } from '../theme';
-import { TEXT_RIGHT } from '../i18n/rtl';
+import { TEXT_START } from '../i18n/rtl';
 
 interface Props {
   label: string;
@@ -63,6 +63,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
 });

@@ -11,6 +11,7 @@ import { EmergencyContact } from '../src/models';
 import { TripState } from '../src/models/TripState';
 import * as tripStateService from '../src/services/tripStateService';
 import { callEmergencyContact } from '../src/services/callService';
+import { t } from '../src/i18n';
 
 /**
  * מסך האזהרה (סעיפים 15, 50).
@@ -61,27 +62,27 @@ export default function Warning() {
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <View style={styles.content}>
           <IconBadge name="call" color={theme.colors.danger} background={theme.colors.dangerSoft} size={80} halo />
-          <Text style={[styles.title, styles.titleAfterIcon]}>מה תרצה לעשות?</Text>
+          <Text style={[styles.title, styles.titleAfterIcon]}>{t('מה תרצה לעשות?')}</Text>
         </View>
         <View style={styles.footer}>
           {contact ? (
             <Button
-              title={`התקשר ל${contact.name}`}
+              title={t('התקשר ל{name}', { name: contact.name })}
               icon="call"
               variant="danger"
               onPress={callContact}
               style={styles.gap}
             />
           ) : (
-            <Text style={styles.noContact}>לא הוגדר איש קשר לחירום.</Text>
+            <Text style={styles.noContact}>{t('לא הוגדר איש קשר לחירום.')}</Text>
           )}
           <Button
-            title="חזור לרכב"
+            title={t('חזור לרכב')}
             variant="secondary"
             onPress={() => setShowHelp(false)}
             style={styles.gap}
           />
-          <Button title="סגור אירוע — כולם איתי" variant="ghost" onPress={onConfirm} />
+          <Button title={t('סגור אירוע — כולם איתי')} variant="ghost" onPress={onConfirm} />
         </View>
       </SafeAreaView>
     );
@@ -91,22 +92,22 @@ export default function Warning() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.content}>
         <IconBadge name="warning" color={theme.colors.danger} background={theme.colors.dangerSoft} size={88} halo />
-        <Text style={[styles.title, styles.titleAfterIcon]}>רגע לפני שאתה ממשיך</Text>
-        <Text style={styles.body}>הנסיעה עדיין פתוחה ואתה מתרחק מאזור העצירה.</Text>
+        <Text style={[styles.title, styles.titleAfterIcon]}>{t('רגע לפני שאתה ממשיך')}</Text>
+        <Text style={styles.body}>{t('הנסיעה עדיין פתוחה ואתה מתרחק מאזור העצירה.')}</Text>
         <View style={styles.questionCard}>
-          <Text style={styles.question}>בדקת שכל הילדים יצאו מהרכב?</Text>
+          <Text style={styles.question}>{t('בדקת שכל הילדים יצאו מהרכב?')}</Text>
         </View>
         {contact ? (
           <Text style={styles.callNote}>
             {AUTO_CALL_SUPPORTED
-              ? `אם לא תאשר תוך ארבע דקות מהזיהוי, נתקשר ל${contact.name}.`
-              : `צריך עזרה? "אני צריך עזרה" מתקשר ל${contact.name} בלחיצה אחת.`}
+              ? t('אם לא תאשר תוך ארבע דקות מהזיהוי, נתקשר ל{name}.', { name: contact.name })
+              : t('צריך עזרה? "אני צריך עזרה" מתקשר ל{name} בלחיצה אחת.', { name: contact.name })}
           </Text>
         ) : null}
       </View>
       <View style={styles.footer}>
-        <Button title="ראיתי, אני מטפל" icon="checkmark-circle" onPress={onConfirm} loading={busy} style={styles.gap} />
-        <Button title="אני צריך עזרה" icon="call-outline" variant="secondary" onPress={onNeedHelp} />
+        <Button title={t('ראיתי, אני מטפל')} icon="checkmark-circle" onPress={onConfirm} loading={busy} style={styles.gap} />
+        <Button title={t('אני צריך עזרה')} icon="call-outline" variant="secondary" onPress={onNeedHelp} />
       </View>
     </SafeAreaView>
   );

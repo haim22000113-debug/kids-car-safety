@@ -10,7 +10,7 @@ import { Icon, IconName } from '../src/components/Icon';
 import { IconBadge } from '../src/components/Card';
 import { ScreenHeader } from '../src/components/ScreenHeader';
 import { theme } from '../src/theme';
-import { TEXT_RIGHT } from '../src/i18n/rtl';
+import { TEXT_START } from '../src/i18n/rtl';
 import * as locationService from '../src/services/locationService';
 import * as vehicleDetection from '../modules/vehicle-detection';
 import * as protectionService from '../src/services/protectionService';
@@ -20,6 +20,7 @@ import {
   requestNotificationPermission,
   hasNotificationPermission,
 } from '../src/notifications/notificationService';
+import { t } from '../src/i18n';
 
 /**
  * מסך ההרשאות (סעיפים 6, 30).
@@ -170,32 +171,32 @@ export default function Permissions() {
     {
       key: 'location',
       icon: 'location' as const,
-      title: 'מיקום',
+      title: t('מיקום'),
       granted: foreground,
-      description: 'מאפשר לזהות מתי נסיעה מתחילה ומתי היא נעצרת.',
-      actionTitle: 'אפשר מיקום',
+      description: t('מאפשר לזהות מתי נסיעה מתחילה ומתי היא נעצרת.'),
+      actionTitle: t('אפשר מיקום'),
       onAction: askLocation,
     },
     {
       key: 'background',
       icon: 'moon' as const,
-      title: 'מיקום ברקע',
+      title: t('מיקום ברקע'),
       granted: background,
-      description: 'בלעדיו ההגנה תעבוד רק כשהאפליקציה פתוחה על המסך.',
+      description: t('בלעדיו ההגנה תעבוד רק כשהאפליקציה פתוחה על המסך.'),
       hint:
         needsSettings && !background
-          ? 'במכשיר שלך צריך לבחור "אפשר תמיד" בהגדרות המערכת. אנדרואיד לא מאפשר לבקש את זה מתוך האפליקציה.'
+          ? t('במכשיר שלך צריך לבחור "אפשר תמיד" בהגדרות המערכת. אנדרואיד לא מאפשר לבקש את זה מתוך האפליקציה.')
           : undefined,
-      actionTitle: needsSettings ? 'פתח הגדרות' : 'אפשר מיקום ברקע',
+      actionTitle: needsSettings ? t('פתח הגדרות') : t('אפשר מיקום ברקע'),
       onAction: needsSettings ? () => void Linking.openSettings() : askBackground,
     },
     {
       key: 'notifications',
       icon: 'notifications' as const,
-      title: 'התראות',
+      title: t('התראות'),
       granted: notifications,
-      description: 'בלעדיהן המערכת יכולה לזהות שיצאת מהרכב, ופשוט לא להגיע אליך.',
-      actionTitle: 'אפשר התראות',
+      description: t('בלעדיהן המערכת יכולה לזהות שיצאת מהרכב, ופשוט לא להגיע אליך.'),
+      actionTitle: t('אפשר התראות'),
       onAction: askNotifications,
     },
     ...(vehicleDetection.isSupported()
@@ -203,10 +204,10 @@ export default function Permissions() {
           {
             key: 'motion',
             icon: 'car-sport' as const,
-            title: 'זיהוי תנועה',
+            title: t('זיהוי תנועה'),
             granted: motion,
-            description: 'מזהה כניסה ויציאה מהרכב בלי להשתמש ב-GPS. חוסך סוללה ומדויק יותר.',
-            actionTitle: 'אפשר זיהוי תנועה',
+            description: t('מזהה כניסה ויציאה מהרכב בלי להשתמש ב-GPS. חוסך סוללה ומדויק יותר.'),
+            actionTitle: t('אפשר זיהוי תנועה'),
             onAction: askMotion,
           },
         ]
@@ -216,47 +217,47 @@ export default function Permissions() {
           {
             key: 'call',
             icon: 'call' as const,
-            title: 'חיוג לאיש קשר',
+            title: t('חיוג לאיש קשר'),
             granted: call,
             description:
-              'אם לא תאשר שראית את ההתראות תוך ארבע דקות, האפליקציה תתקשר לאיש הקשר שלך. בלי ההרשאה היא תוכל רק לפתוח את מסך החיוג.',
-            actionTitle: 'אפשר חיוג',
+              t('אם לא תאשר שראית את ההתראות תוך ארבע דקות, האפליקציה תתקשר לאיש הקשר שלך. בלי ההרשאה היא תוכל רק לפתוח את מסך החיוג.'),
+            actionTitle: t('אפשר חיוג'),
             onAction: askCall,
           },
           {
             key: 'battery',
             icon: 'battery-charging' as const,
-            title: 'פעולה ברקע ללא הגבלה',
+            title: t('פעולה ברקע ללא הגבלה'),
             granted: battery,
             description:
-              'חיסכון הסוללה של הטלפון עלול להרדים את האפליקציה ולעכב את האזהרה בדקות ארוכות. אישור אחד מונע את זה. ההשפעה על הסוללה קטנה.',
+              t('חיסכון הסוללה של הטלפון עלול להרדים את האפליקציה ולעכב את האזהרה בדקות ארוכות. אישור אחד מונע את זה. ההשפעה על הסוללה קטנה.'),
             hint: isSamsung
-              ? 'בסמסונג כדאי לוודא גם שהאפליקציה לא מופיעה ברשימת "אפליקציות במצב שינה" (הגדרות ← טיפול בסוללה ובמכשיר ← סוללה ← הגבלות שימוש ברקע).'
+              ? t('בסמסונג כדאי לוודא גם שהאפליקציה לא מופיעה ברשימת "אפליקציות במצב שינה" (הגדרות ← טיפול בסוללה ובמכשיר ← סוללה ← הגבלות שימוש ברקע).')
               : undefined,
             hintAfterAction: true,
-            actionTitle: 'אפשר',
+            actionTitle: t('אפשר'),
             onAction: askBattery,
           },
           {
             key: 'exactAlarm',
             icon: 'alarm' as const,
-            title: 'אזעקה בזמן מדויק',
+            title: t('אזעקה בזמן מדויק'),
             granted: exactAlarm,
             onlyWhenMissing: true,
             description:
-              'בלי האישור הזה הטלפון רשאי לאחר את האזעקה ואת השיחה לאיש הקשר. בהגדרות שייפתחו, הדלק את "התראות ותזכורות".',
-            actionTitle: 'פתח הגדרות',
+              t('בלי האישור הזה הטלפון רשאי לאחר את האזעקה ואת השיחה לאיש הקשר. בהגדרות שייפתחו, הדלק את "התראות ותזכורות".'),
+            actionTitle: t('פתח הגדרות'),
             onAction: openExactAlarmSettings,
           },
           {
             key: 'fullScreen',
             icon: 'phone-portrait-outline' as const,
-            title: 'מסך מלא מעל הנעילה',
+            title: t('מסך מלא מעל הנעילה'),
             granted: fullScreen,
             onlyWhenMissing: true,
             description:
-              'מאפשר להציג את הספירה לאחור לפני השיחה גם כשהטלפון נעול, כמו שעון מעורר. צריך להפעיל ידנית בהגדרות.',
-            actionTitle: 'פתח הגדרות',
+              t('מאפשר להציג את הספירה לאחור לפני השיחה גם כשהטלפון נעול, כמו שעון מעורר. צריך להפעיל ידנית בהגדרות.'),
+            actionTitle: t('פתח הגדרות'),
             onAction: openFullScreenSettings,
           },
         ]
@@ -285,10 +286,9 @@ export default function Permissions() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <ScreenHeader fallback="/settings" />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>כדי שההגנה תעבוד</Text>
+        <Text style={styles.title}>{t('כדי שההגנה תעבוד')}</Text>
         <Text style={styles.intro}>
-          כדי שההגנה תעבוד גם כשהאפליקציה אינה פתוחה, אנחנו משתמשים במיקום ברקע. המיקום נשמר
-          במכשיר שלך בלבד ואינו נשלח לשום מקום.
+          {t('כדי שההגנה תעבוד גם כשהאפליקציה אינה פתוחה, אנחנו משתמשים במיקום ברקע. המיקום נשמר במכשיר שלך בלבד ואינו נשלח לשום מקום.')}
         </Text>
 
         {steps
@@ -300,15 +300,14 @@ export default function Permissions() {
         {!allGood ? (
           <View style={styles.limitedBox}>
             <Text style={styles.limitedText}>
-              כל עוד ההרשאות חסרות, ההגנה האוטומטית מוגבלת. תמיד אפשר להשתמש במצב הידני —
-              &quot;התחל נסיעה&quot; ו&quot;סיים נסיעה&quot; — שעובד בלי שום הרשאת מיקום.
+              {t('כל עוד ההרשאות חסרות, ההגנה האוטומטית מוגבלת. תמיד אפשר להשתמש במצב הידני — "התחל נסיעה" ו"סיים נסיעה" — שעובד בלי שום הרשאת מיקום.')}
             </Text>
           </View>
         ) : null}
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button title={allGood ? 'מצוין, ממשיכים' : 'המשך בינתיים'} onPress={done} />
+        <Button title={allGood ? t('מצוין, ממשיכים') : t('המשך בינתיים')} onPress={done} />
       </View>
     </SafeAreaView>
   );
@@ -372,38 +371,40 @@ function PermissionWizard({
             halo
           />
           <View style={styles.wizardGap} />
-          <Text style={styles.title}>{allGood ? 'הכל מוכן!' : 'כמעט מוכן'}</Text>
+          <Text style={styles.title}>{allGood ? t('הכל מוכן!') : t('כמעט מוכן')}</Text>
           {allGood ? (
-            <Text style={styles.wizardBody}>ההגנה האוטומטית פעילה. אין צורך להפעיל נסיעה בכל פעם.</Text>
+            <Text style={styles.wizardBody}>{t('ההגנה האוטומטית פעילה. אין צורך להפעיל נסיעה בכל פעם.')}</Text>
           ) : (
             <>
               <Text style={styles.wizardBody}>
-                חסר עדיין: {missing.map((s) => s.title).join(', ')}. בלי זה ההגנה האוטומטית מוגבלת.
-                אפשר להשלים בכל רגע מההגדרות ← הרשאות.
+                {t('חסר עדיין: {list}. בלי זה ההגנה האוטומטית מוגבלת. אפשר להשלים בכל רגע מההגדרות ← הרשאות.', {
+                  list: missing.map((s) => s.title).join(', '),
+                })}
               </Text>
-              <Button title="חזרה לשלבים שחסרים" variant="secondary" onPress={() => setSkipped(new Set())} />
+              <Button title={t('חזרה לשלבים שחסרים')} variant="secondary" onPress={() => setSkipped(new Set())} />
             </>
           )}
 
           <View style={styles.testBox}>
-            <Text style={styles.testTitle}>רוצה לשמוע איך נשמעת האזעקה?</Text>
+            <Text style={styles.testTitle}>{t('רוצה לשמוע איך נשמעת האזעקה?')}</Text>
             <Text style={styles.testBody}>
-              כדאי לדעת לזהות אותה. זו בדיקה בלבד: היא לא מתקשרת לאף אחד.
+              {t('כדאי לדעת לזהות אותה. זו בדיקה בלבד: היא לא מתקשרת לאף אחד.')}
             </Text>
-            <Button title="השמע אזעקת בדיקה" icon="notifications" variant="secondary" onPress={runTest} loading={testing} />
+            <Button title={t('השמע אזעקת בדיקה')} icon="notifications" variant="secondary" onPress={runTest} loading={testing} />
             {testItems ? (
               <Text style={[styles.testResult, problems.length > 0 ? styles.testResultBad : null]}>
                 {problems.length === 0
-                  ? 'הבדיקה עברה. אם שמעת את האזעקה, הכל עובד.'
-                  : `נמצאו ${problems.length} דברים שעלולים לחסום אזהרה: ${problems
-                      .map((p) => p.text)
-                      .join(' ')} פרטים ותיקון: הגדרות ← בדוק את ההגנה.`}
+                  ? t('הבדיקה עברה. אם שמעת את האזעקה, הכל עובד.')
+                  : t('נמצאו {n} דברים שעלולים לחסום אזהרה: {list} פרטים ותיקון: הגדרות ← בדוק את ההגנה.', {
+                      n: problems.length,
+                      list: problems.map((p) => p.text).join(' '),
+                    })}
               </Text>
             ) : null}
           </View>
         </ScrollView>
         <View style={styles.footer}>
-          <Button title="סיום" onPress={onDone} />
+          <Button title={t('סיום')} onPress={onDone} />
         </View>
       </SafeAreaView>
     );
@@ -414,7 +415,7 @@ function PermissionWizard({
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.progressWrap}>
         <Text style={styles.progressText}>
-          שלב {index + 1} מתוך {steps.length}
+          {t('שלב {step} מתוך {steps}', { step: index + 1, steps: steps.length })}
         </Text>
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${(index / steps.length) * 100}%` }]} />
@@ -426,14 +427,14 @@ function PermissionWizard({
         <Text style={styles.title}>{step.title}</Text>
         <Text style={styles.wizardBody}>{step.description}</Text>
         {index === 0 ? (
-          <Text style={styles.wizardPrivacy}>המיקום נשמר במכשיר שלך בלבד ואינו נשלח לשום מקום.</Text>
+          <Text style={styles.wizardPrivacy}>{t('המיקום נשמר במכשיר שלך בלבד ואינו נשלח לשום מקום.')}</Text>
         ) : null}
         {step.hint ? <Text style={styles.hint}>{step.hint}</Text> : null}
       </ScrollView>
       <View style={styles.footer}>
         <Button title={step.actionTitle} onPress={step.onAction} loading={busyAction === step.key} />
         <Button
-          title="דלג בינתיים"
+          title={t('דלג בינתיים')}
           variant="ghost"
           onPress={() => setSkipped(new Set([...skipped, step.key]))}
           style={styles.skipButton}
@@ -458,7 +459,7 @@ function Item({ step, busy, primary }: { step: Step; busy: boolean; primary: boo
         {step.granted ? (
           <View style={styles.grantedPill}>
             <Icon name="checkmark" size={14} color={theme.colors.success} />
-            <Text style={styles.grantedText}>ניתנה</Text>
+            <Text style={styles.grantedText}>{t('ניתנה')}</Text>
           </View>
         ) : null}
       </View>
@@ -493,7 +494,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 24,
     marginBottom: theme.spacing.lg,
   },
@@ -509,13 +510,13 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.subtitle - 1,
     fontFamily: theme.fonts.bold,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   itemDescription: {
     fontSize: theme.typography.caption + 1,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginTop: theme.spacing.sm,
     marginBottom: theme.spacing.md,
     lineHeight: 20,
@@ -529,7 +530,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption,
     fontFamily: theme.fonts.regular,
     color: theme.colors.warning,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginBottom: theme.spacing.sm,
     lineHeight: 20,
   },
@@ -543,7 +544,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption + 1,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 20,
   },
   footer: { padding: theme.spacing.lg },

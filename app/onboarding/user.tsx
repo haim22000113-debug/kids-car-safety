@@ -7,6 +7,7 @@ import { Stepper } from '../../src/components/Stepper';
 import { Button } from '../../src/components/Button';
 import { theme } from '../../src/theme';
 import { ScreenIntro } from '../../src/components/ScreenIntro';
+import { t } from '../../src/i18n';
 
 // Onboarding - פרטי הורה (סעיף 7): שם פרטי + מספר ילדים.
 export default function OnboardingUser() {
@@ -17,7 +18,7 @@ export default function OnboardingUser() {
   const onContinue = () => {
     const trimmed = firstName.trim();
     if (!trimmed) {
-      setError('אנא הכנס שם פרטי');
+      setError(t('אנא הכנס שם פרטי'));
       return;
     }
     router.push({
@@ -27,28 +28,28 @@ export default function OnboardingUser() {
   };
 
   return (
-    <FormScreen footer={<Button title="המשך" onPress={onContinue} />}>
+    <FormScreen footer={<Button title={t('המשך')} onPress={onContinue} />}>
       <ScreenIntro
         icon="person-circle-outline"
-        title="ספר לנו קצת עליך"
-        subtitle="כדי שהאפליקציה תפנה אליך בשם."
+        title={t('ספר לנו קצת עליך')}
+        subtitle={t('כדי שהאפליקציה תפנה אליך בשם.')}
         step={1}
         steps={4}
       />
 
       <TextField
-        label="שם פרטי"
+        label={t('שם פרטי')}
         value={firstName}
         onChangeText={(text) => {
           setFirstName(text);
           if (error) setError(null);
         }}
-        placeholder="לדוגמה: נועה"
+        placeholder={t('לדוגמה: נועה')}
         error={error}
         autoFocus
       />
 
-      <Stepper label="כמה ילדים במעקב?" value={childrenCount} onChange={setChildrenCount} />
+      <Stepper label={t('כמה ילדים במעקב?')} value={childrenCount} onChange={setChildrenCount} />
     </FormScreen>
   );
 }

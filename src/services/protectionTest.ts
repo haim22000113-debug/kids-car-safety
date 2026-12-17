@@ -6,6 +6,7 @@ import { hasNotificationPermission, sendTestAlarmNotification } from '../notific
 import { UserStorage } from '../storage';
 import { isAutoProtectionEnabled } from '../models';
 import { AUTO_CALL_SUPPORTED } from '../content/autoCall';
+import { t } from '../i18n';
 
 /**
  * "בדוק את ההגנה" (בקשת הבעלים, 24.11).
@@ -41,18 +42,18 @@ export function buildTestReport(input: TestInput): TestItem[] {
   const items: TestItem[] = [];
 
   if (!input.protectionOn) {
-    items.push({ ok: false, text: 'ההגנה האוטומטית כבויה בהגדרות.', action: 'settings' });
+    items.push({ ok: false, text: t('ההגנה האוטומטית כבויה בהגדרות.'), action: 'settings' });
   }
   if (!input.notifications || input.alarm?.notificationsEnabled === false) {
-    items.push({ ok: false, text: 'ההתראות של האפליקציה חסומות. בלעדיהן שום אזהרה לא תגיע.', action: 'notificationSettings' });
+    items.push({ ok: false, text: t('ההתראות של האפליקציה חסומות. בלעדיהן שום אזהרה לא תגיע.'), action: 'notificationSettings' });
   } else if (input.alarm?.channelBlocked) {
     items.push({
       ok: false,
-      text: 'הקטגוריה "אזעקה ושיחה לאיש קשר" כבויה בהגדרות ההתראות של הטלפון.',
+      text: t('הקטגוריה "אזעקה ושיחה לאיש קשר" כבויה בהגדרות ההתראות של הטלפון.'),
       action: 'notificationSettings',
     });
   } else if (input.alarmSent) {
-    items.push({ ok: true, text: 'האזעקה צלצלה עכשיו. שמעת אותה?' });
+    items.push({ ok: true, text: t('האזעקה צלצלה עכשיו. שמעת אותה?') });
   }
 
   if (input.alarm) {
@@ -60,41 +61,41 @@ export function buildTestReport(input: TestInput): TestItem[] {
     if (v === 0) {
       items.push({
         ok: false,
-        text: 'עוצמת האזעקות בטלפון על אפס. בזמן אזעקה האפליקציה מגבירה אותה, אבל כדאי להעלות אותה גם בעצמך.',
+        text: t('עוצמת האזעקות בטלפון על אפס. בזמן אזעקה האפליקציה מגבירה אותה, אבל כדאי להעלות אותה גם בעצמך.'),
       });
     } else if (max > 0 && v / max < 0.5) {
       items.push({
         ok: true,
-        text: `עוצמת האזעקות בטלפון נמוכה (${v} מתוך ${max}). בזמן אזעקה האפליקציה מעלה אותה למקסימום.`,
+        text: t('עוצמת האזעקות בטלפון נמוכה ({v} מתוך {max}). בזמן אזעקה האפליקציה מעלה אותה למקסימום.', { v, max }),
       });
     }
     if (input.alarm.dndOn) {
       items.push({
         ok: false,
-        text: '"נא לא להפריע" דלוק. ודא שבהגדרות שלו אזעקות מותרות, אחרת האזהרה עלולה להיות שקטה.',
+        text: t('"נא לא להפריע" דלוק. ודא שבהגדרות שלו אזעקות מותרות, אחרת האזהרה עלולה להיות שקטה.'),
         action: 'notificationSettings',
       });
     }
   }
 
   if (input.motionSupported && !input.motion) {
-    items.push({ ok: false, text: 'אין הרשאת זיהוי תנועה - זה הזיהוי הראשי של יציאה מהרכב.', action: 'permissions' });
+    items.push({ ok: false, text: t('אין הרשאת זיהוי תנועה - זה הזיהוי הראשי של יציאה מהרכב.'), action: 'permissions' });
   }
   if (!input.locationBackground) {
-    items.push({ ok: false, text: 'אין הרשאת מיקום ברקע.', action: 'permissions' });
+    items.push({ ok: false, text: t('אין הרשאת מיקום ברקע.'), action: 'permissions' });
   }
   if (!input.battery) {
-    items.push({ ok: false, text: 'חיסכון הסוללה עלול לעכב את האזהרות.', action: 'permissions' });
+    items.push({ ok: false, text: t('חיסכון הסוללה עלול לעכב את האזהרות.'), action: 'permissions' });
   }
   if (!input.exactAlarm) {
-    items.push({ ok: false, text: 'חסר אישור "התראות ותזכורות" - האזעקה עלולה להגיע באיחור.', action: 'permissions' });
+    items.push({ ok: false, text: t('חסר אישור "התראות ותזכורות" - האזעקה עלולה להגיע באיחור.'), action: 'permissions' });
   }
   if (AUTO_CALL_SUPPORTED && !input.hasContact) {
-    items.push({ ok: false, text: 'אין איש קשר לחירום - אין למי להתקשר אם לא תאשר.', action: 'emergencyContact' });
+    items.push({ ok: false, text: t('אין איש קשר לחירום - אין למי להתקשר אם לא תאשר.'), action: 'emergencyContact' });
   }
 
   if (items.every((i) => i.ok)) {
-    items.push({ ok: true, text: 'כל ההגדרות תקינות. ההגנה מוכנה.' });
+    items.push({ ok: true, text: t('כל ההגדרות תקינות. ההגנה מוכנה.') });
   }
   return items;
 }

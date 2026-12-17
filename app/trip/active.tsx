@@ -17,6 +17,7 @@ import {
   cancelReminders,
 } from '../../src/notifications/notificationService';
 import * as protectionService from '../../src/services/protectionService';
+import { t } from '../../src/i18n';
 
 // Active Trip (סעיף 10).
 export default function ActiveTrip() {
@@ -63,7 +64,7 @@ export default function ActiveTrip() {
       })
       .catch(() => {
         if (!mounted) return;
-        setError('לא הצלחנו לטעון את הנסיעה. נסה שוב.');
+        setError(t('לא הצלחנו לטעון את הנסיעה. נסה שוב.'));
       });
     return () => {
       mounted = false;
@@ -129,15 +130,15 @@ export default function ActiveTrip() {
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
         <IconBadge name="car-sport" color={theme.colors.textOnPrimary} background={theme.colors.primary} size={80} halo />
-        <Text style={[styles.title, { marginTop: theme.spacing.lg }]}>נסיעה פעילה</Text>
+        <Text style={[styles.title, { marginTop: theme.spacing.lg }]}>{t('נסיעה פעילה')}</Text>
         <Text style={styles.wish}>{tripWish(wishIndexOf(trip), childNames)}</Text>
         <View style={styles.timerCard}>
           <Text style={styles.timer}>{elapsed}</Text>
         </View>
-        <Text style={styles.hint}>אנחנו נזכיר לך לבדוק את הרכב בסיום הנסיעה.</Text>
+        <Text style={styles.hint}>{t('אנחנו נזכיר לך לבדוק את הרכב בסיום הנסיעה.')}</Text>
       </View>
       <View style={styles.footer}>
-        <Button title="סיים נסיעה" icon="flag" onPress={onEndTrip} loading={ending} />
+        <Button title={t('סיים נסיעה')} icon="flag" onPress={onEndTrip} loading={ending} />
       </View>
     </SafeAreaView>
   );

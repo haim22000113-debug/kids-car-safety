@@ -9,7 +9,7 @@ import {
 } from '@expo-google-fonts/rubik';
 import { Stack, router } from 'expo-router';
 import * as Notifications from 'expo-notifications';
-import { ensureRTL } from '../src/i18n/rtl';
+import { ensureDirection } from '../src/i18n';
 import { trackEvent } from '../src/analytics/analyticsService';
 import { AnalyticsEvent } from '../src/analytics/events';
 import { theme } from '../src/theme';
@@ -82,7 +82,7 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    ensureRTL();
+    ensureDirection();
     trackEvent(AnalyticsEvent.APP_OPENED);
 
     // התראה שנלחצת בזמן שהאפליקציה פתוחה/ברקע (סעיף 14 - לחיצה על התראה

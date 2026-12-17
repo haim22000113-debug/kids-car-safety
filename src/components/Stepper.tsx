@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { theme } from '../theme';
-import { TEXT_RIGHT } from '../i18n/rtl';
+import { TEXT_START } from '../i18n/rtl';
+import { t } from '../i18n';
 
 interface Props {
   label: string;
@@ -24,7 +25,7 @@ export function Stepper({ label, value, onChange, min = 1, max = 10 }: Props) {
           onPress={increase}
           disabled={value >= max}
           accessibilityRole="button"
-          accessibilityLabel={`הוסף, כרגע ${value}`}
+          accessibilityLabel={t('הוסף, כרגע {value}', { value })}
           accessibilityState={{ disabled: value >= max }}
           style={[styles.button, value >= max && styles.buttonDisabled]}
         >
@@ -37,7 +38,7 @@ export function Stepper({ label, value, onChange, min = 1, max = 10 }: Props) {
           onPress={decrease}
           disabled={value <= min}
           accessibilityRole="button"
-          accessibilityLabel={`הפחת, כרגע ${value}`}
+          accessibilityLabel={t('הפחת, כרגע {value}', { value })}
           accessibilityState={{ disabled: value <= min }}
           style={[styles.button, value <= min && styles.buttonDisabled]}
         >
@@ -57,7 +58,7 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.regular,
     color: theme.colors.textPrimary,
     marginBottom: theme.spacing.xs,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   row: {
     flexDirection: 'row',

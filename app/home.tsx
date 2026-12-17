@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../src/components/Button';
 import { LoadingScreen } from '../src/components/LoadingScreen';
 import { theme } from '../src/theme';
-import { TEXT_RIGHT } from '../src/i18n/rtl';
+import { TEXT_START, ICON_FORWARD } from '../src/i18n/rtl';
 import { UserStorage, TripStorage } from '../src/storage';
 import { User, Trip, isAutoProtectionEnabled } from '../src/models';
 import { trackEvent } from '../src/analytics/analyticsService';
@@ -27,6 +27,7 @@ import { WarningFeedbackCard } from '../src/components/WarningFeedbackCard';
 import { Icon } from '../src/components/Icon';
 import { IconBadge } from '../src/components/Card';
 import { getWarningToAskAbout } from '../src/services/warningFeedback';
+import { t } from '../src/i18n';
 
 /** שמות הילדים שההורה בחר לנסיעה. ריק אם סימן "הילדים לא איתי". */
 function tripChildNames(trip: Trip, user: User): string[] {
@@ -121,7 +122,7 @@ export default function Home() {
       }
     } catch {
       // סעיף 27 - Error Handling: לא נשארים על מסך ריק/תקוע, מציעים לנסות שוב.
-      setError('לא הצלחנו לטעון את הנתונים שלך. נסה שוב.');
+      setError(t('לא הצלחנו לטעון את הנתונים שלך. נסה שוב.'));
       setLoading(false);
     }
   }, []);
@@ -229,28 +230,28 @@ export default function Home() {
   }
 
   const notWithMeActive = user.settings.childrenNotWithMe.active;
-  const notWithMeLabel = user.settings.childrenNotWithMe.scope === 'day' ? 'היום' : 'בנסיעה הבאה';
+  const notWithMeLabel = user.settings.childrenNotWithMe.scope === 'day' ? t('היום') : t('בנסיעה הבאה');
 
   /** כרטיס ההגנה: שלושה מצבים, כל אחד בצבע ובאייקון משלו. */
   const status = protection.location
     ? {
         tone: 'on' as const,
         icon: 'shield-checkmark' as const,
-        title: 'ההגנה האוטומטית פעילה',
-        body: 'אין צורך להפעיל נסיעה בכל פעם.',
+        title: t('ההגנה האוטומטית פעילה'),
+        body: t('אין צורך להפעיל נסיעה בכל פעם.'),
       }
     : protectionOff
       ? {
           tone: 'off' as const,
           icon: 'moon' as const,
-          title: 'ההגנה האוטומטית כבויה',
-          body: 'כיבית אותה בהגדרות. המצב הידני ממשיך לעבוד.',
+          title: t('ההגנה האוטומטית כבויה'),
+          body: t('כיבית אותה בהגדרות. המצב הידני ממשיך לעבוד.'),
         }
       : {
           tone: 'missing' as const,
           icon: 'shield-half' as const,
-          title: 'ההגנה האוטומטית אינה פעילה',
-          body: 'חסרות הרשאות. אפשר להשתמש בינתיים במצב הידני.',
+          title: t('ההגנה האוטומטית אינה פעילה'),
+          body: t('חסרות הרשאות. אפשר להשתמש בינתיים במצב הידני.'),
         };
   const tone = {
     on: { fg: theme.colors.success, bg: theme.colors.successSoft },
@@ -267,15 +268,17 @@ export default function Home() {
             <Text style={styles.greeting}>{personalGreeting(user.name, new Date(), greetingVariant)}</Text>
             <Text style={styles.subtext}>
               {user.children.length > 0
-                ? `יש לך ${user.children.length} ${user.children.length === 1 ? 'ילד' : 'ילדים'} במעקב`
-                : 'עדיין לא הוספת ילדים'}
+                ? user.children.length === 1
+                  ? t('יש לך {n} ילד במעקב', { n: 1 })
+                  : t('יש לך {n} ילדים במעקב', { n: user.children.length })
+                : t('עדיין לא הוספת ילדים')}
             </Text>
           </View>
           <Pressable
             style={({ pressed }) => [styles.settingsButton, pressed && styles.pressed]}
             onPress={() => router.push('/settings')}
             accessibilityRole="button"
-            accessibilityLabel="הגדרות"
+            accessibilityLabel={t('הגדרות')}
             hitSlop={8}
           >
             <Icon name="settings-outline" size={22} color={theme.colors.textPrimary} />
@@ -295,12 +298,12 @@ export default function Home() {
               style={({ pressed }) => [styles.statusAction, { backgroundColor: tone.bg }, pressed && styles.pressed]}
               onPress={() => router.push(protectionOff ? '/settings' : '/permissions')}
               accessibilityRole="button"
-              accessibilityLabel={protectionOff ? 'הפעל הגנה אוטומטית' : 'הגדר הרשאות'}
+              accessibilityLabel={protectionOff ? t('הפעל הגנה אוטומטית') : t('הגדר הרשאות')}
             >
               <Text style={[styles.statusActionText, { color: tone.fg }]}>
-                {protectionOff ? 'הפעל מחדש' : 'הגדר הרשאות'}
+                {protectionOff ? t('הפעל מחדש') : t('הגדר הרשאות')}
               </Text>
-              <Icon name="chevron-back" size={16} color={tone.fg} />
+              <Icon name={ICON_FORWARD} size={16} color={tone.fg} />
             </Pressable>
           ) : null}
           {protection.location && !batteryOk ? (
@@ -310,11 +313,11 @@ export default function Home() {
               style={({ pressed }) => [styles.batteryRow, pressed && styles.pressed]}
               onPress={() => router.push('/permissions')}
               accessibilityRole="button"
-              accessibilityLabel="הגדרות הטלפון עלולות לעכב את האזהרות. לחץ לתיקון"
+              accessibilityLabel={t('הגדרות הטלפון עלולות לעכב את האזהרות. לחץ לתיקון')}
             >
               <Icon name="warning" size={18} color={theme.colors.warning} />
-              <Text style={styles.batteryText}>הגדרות הטלפון עלולות לעכב את האזהרות</Text>
-              <Text style={styles.batteryFix}>תקן</Text>
+              <Text style={styles.batteryText}>{t('הגדרות הטלפון עלולות לעכב את האזהרות')}</Text>
+              <Text style={styles.batteryFix}>{t('תקן')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -331,17 +334,17 @@ export default function Home() {
                 : router.navigate('/warning')
             }
             accessibilityRole="button"
-            accessibilityLabel="נסיעה ממתינה לאישור. לחץ לאישור"
+            accessibilityLabel={t('נסיעה ממתינה לאישור. לחץ לאישור')}
           >
             <View style={styles.statusRow}>
               <IconBadge name="alert" color={theme.colors.textOnPrimary} background={theme.colors.danger} size={48} />
               <View style={styles.statusText}>
-                <Text style={styles.pendingTitle}>נסיעה ממתינה לאישור</Text>
-                <Text style={styles.pendingBody}>בדקת שכל הילדים יצאו מהרכב?</Text>
+                <Text style={styles.pendingTitle}>{t('נסיעה ממתינה לאישור')}</Text>
+                <Text style={styles.pendingBody}>{t('בדקת שכל הילדים יצאו מהרכב?')}</Text>
               </View>
             </View>
             <View style={styles.pendingButton}>
-              <Text style={styles.pendingButtonText}>אשר עכשיו</Text>
+              <Text style={styles.pendingButtonText}>{t('אשר עכשיו')}</Text>
             </View>
           </Pressable>
         ) : (
@@ -352,7 +355,7 @@ export default function Home() {
               color={activeTrip ? theme.colors.primary : theme.colors.textSecondary}
             />
             <Text style={[styles.tripChipText, activeTrip ? styles.tripChipTextActive : null]}>
-              {activeTrip ? 'בנסיעה פעילה' : 'לא נמצאים בנסיעה'}
+              {activeTrip ? t('בנסיעה פעילה') : t('לא נמצאים בנסיעה')}
             </Text>
           </View>
         )}
@@ -368,11 +371,11 @@ export default function Home() {
             style={({ pressed }) => [styles.notWithMeBanner, pressed && styles.pressed]}
             onPress={cancelNotWithMe}
             accessibilityRole="button"
-            accessibilityLabel={`הילדים לא איתך ${notWithMeLabel}, לחץ לביטול`}
+            accessibilityLabel={t('הילדים לא איתך {when}, לחץ לביטול', { when: notWithMeLabel })}
           >
             <Icon name="people-outline" size={18} color={theme.colors.warning} />
-            <Text style={styles.notWithMeText}>הילדים לא איתך {notWithMeLabel}</Text>
-            <Text style={styles.notWithMeCancel}>ביטול</Text>
+            <Text style={styles.notWithMeText}>{t('הילדים לא איתך {when}', { when: notWithMeLabel })}</Text>
+            <Text style={styles.notWithMeCancel}>{t('ביטול')}</Text>
           </Pressable>
         ) : null}
 
@@ -386,13 +389,13 @@ export default function Home() {
             style={({ pressed }) => [styles.history, pressed && styles.pressed]}
             onPress={() => router.push('/history')}
             accessibilityRole="button"
-            accessibilityLabel="פעולות אחרונות. לחץ לכל ההיסטוריה"
+            accessibilityLabel={t('פעולות אחרונות. לחץ לכל ההיסטוריה')}
           >
             <View style={styles.historyHeader}>
-              <Text style={styles.historyTitle}>נסיעות אחרונות</Text>
+              <Text style={styles.historyTitle}>{t('נסיעות אחרונות')}</Text>
               <View style={styles.historyLinkRow}>
-                <Text style={styles.historyLink}>הכל</Text>
-                <Icon name="chevron-back" size={14} color={theme.colors.primary} />
+                <Text style={styles.historyLink}>{t('הכל')}</Text>
+                <Icon name={ICON_FORWARD} size={14} color={theme.colors.primary} />
               </View>
             </View>
             {recentTrips.map((trip) => {
@@ -406,7 +409,7 @@ export default function Home() {
                     {formatTripSummary(trip)}
                   </Text>
                   <Text style={[styles.historyStatus, { color: fg }]}>
-                    {confirmed ? 'אושר' : live ? 'בנסיעה' : 'לא אושר'}
+                    {confirmed ? t('אושר') : live ? t('בנסיעה') : t('לא אושר')}
                   </Text>
                 </View>
               );
@@ -417,7 +420,7 @@ export default function Home() {
 
       <View style={styles.footer}>
         <Button
-          title={activeTrip ? 'המשך נסיעה פעילה' : 'התחל נסיעה'}
+          title={activeTrip ? t('המשך נסיעה פעילה') : t('התחל נסיעה')}
           icon="car-sport"
           loading={starting}
           onPress={
@@ -427,7 +430,7 @@ export default function Home() {
           }
         />
         <Button
-          title="הילדים לא איתי"
+          title={t('הילדים לא איתי')}
           variant="ghost"
           onPress={() => setNotWithMeVisible(true)}
           style={styles.secondaryButton}
@@ -443,20 +446,20 @@ export default function Home() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <IconBadge name="people" color={theme.colors.primary} background={theme.colors.primarySoft} size={56} />
-            <Text style={styles.modalTitle}>הילדים לא איתך?</Text>
-            <Text style={styles.modalBody}>לא נזהיר אותך בסוף הנסיעה. בחר לכמה זמן:</Text>
+            <Text style={styles.modalTitle}>{t('הילדים לא איתך?')}</Text>
+            <Text style={styles.modalBody}>{t('לא נזהיר אותך בסוף הנסיעה. בחר לכמה זמן:')}</Text>
             <Button
-              title="רק לנסיעה הבאה"
+              title={t('רק לנסיעה הבאה')}
               onPress={() => onNotWithMeOption('trip')}
               style={styles.modalButton}
             />
             <Button
-              title="עד סוף היום"
+              title={t('עד סוף היום')}
               variant="secondary"
               onPress={() => onNotWithMeOption('day')}
               style={styles.modalButton}
             />
-            <Button title="ביטול" variant="ghost" onPress={() => onNotWithMeOption(null)} />
+            <Button title={t('ביטול')} variant="ghost" onPress={() => onNotWithMeOption(null)} />
           </View>
         </View>
       </Modal>
@@ -475,13 +478,13 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.title,
     fontFamily: theme.fonts.bold,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   subtext: {
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginTop: 2,
   },
   settingsButton: {
@@ -506,13 +509,13 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.subtitle,
     fontFamily: theme.fonts.bold,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   statusBody: {
     fontSize: theme.typography.caption + 1,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginTop: 2,
     lineHeight: 20,
   },
@@ -540,7 +543,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption + 1,
     fontFamily: theme.fonts.medium,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   batteryFix: { fontSize: theme.typography.body, fontFamily: theme.fonts.semibold, color: theme.colors.warning },
 
@@ -556,13 +559,13 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.subtitle,
     fontFamily: theme.fonts.bold,
     color: theme.colors.danger,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   pendingBody: {
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     marginTop: 2,
   },
   pendingButton: {
@@ -617,7 +620,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.medium,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   notWithMeCancel: { fontSize: theme.typography.body, fontFamily: theme.fonts.semibold, color: theme.colors.warning },
 
@@ -634,7 +637,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.semibold,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   historyLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   historyLink: { fontSize: theme.typography.caption + 1, fontFamily: theme.fonts.medium, color: theme.colors.primary },
@@ -652,7 +655,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   historyStatus: { fontSize: theme.typography.caption + 1, fontFamily: theme.fonts.medium },
 

@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Modal, ScrollView, PermissionsAndroid, Platform, Linking } from 'react-native';
 import { theme } from '../theme';
-import { TEXT_RIGHT } from '../i18n/rtl';
+import { TEXT_START } from '../i18n/rtl';
 import { Card } from './Card';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import * as vehicleDetection from '../../modules/vehicle-detection';
 import type { CarDevice } from '../../modules/vehicle-detection';
+import { t } from '../i18n';
 
 /**
  * "הרכב שלי בבלוטות'" (החלטת הבעלים 29.11). תוספת רשות: ניתוק הטלפון מהרכב
@@ -53,10 +54,9 @@ export function CarBluetoothCard() {
   };
 
   return (
-    <Card title="הרכב שלי בבלוטות'" icon="bluetooth">
+    <Card title={t("הרכב שלי בבלוטות'")} icon="bluetooth">
       <Text style={styles.body}>
-        כשהטלפון מתנתק מהרכב (כיבוי המנוע), האזהרה מגיעה תוך שניות, במקום אחרי כמה דקות. רשות: בלי זה
-        ההגנה עובדת כרגיל.
+        {t('כשהטלפון מתנתק מהרכב (כיבוי המנוע), האזהרה מגיעה תוך שניות, במקום אחרי כמה דקות. רשות: בלי זה ההגנה עובדת כרגיל.')}
       </Text>
 
       {cars.length > 0 ? (
@@ -74,13 +74,13 @@ export function CarBluetoothCard() {
         <Pressable onPress={() => Linking.openSettings()} style={styles.denied} accessibilityRole="button">
           <Icon name="alert-circle" size={18} color={theme.colors.warning} />
           <Text style={styles.deniedText}>
-            צריך לאשר &quot;מכשירים בקרבת מקום&quot;. לחץ כאן לפתיחת ההגדרות.
+            {t('צריך לאשר "מכשירים בקרבת מקום". לחץ כאן לפתיחת ההגדרות.')}
           </Text>
         </Pressable>
       ) : null}
 
       <Button
-        title={cars.length > 0 ? 'שנה רכב' : 'בחר את הרכב'}
+        title={cars.length > 0 ? t('שנה רכב') : t('בחר את הרכב')}
         icon="bluetooth"
         variant="secondary"
         onPress={openPicker}
@@ -89,13 +89,13 @@ export function CarBluetoothCard() {
       <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
         <View style={styles.overlay}>
           <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>איזה מכשיר הוא הרכב?</Text>
+            <Text style={styles.sheetTitle}>{t('איזה מכשיר הוא הרכב?')}</Text>
             <Text style={styles.sheetBody}>
-              אלה המכשירים שהטלפון כבר מכיר. אם הרכב לא ברשימה, חבר אותו פעם אחת לטלפון ונסה שוב.
+              {t('אלה המכשירים שהטלפון כבר מכיר. אם הרכב לא ברשימה, חבר אותו פעם אחת לטלפון ונסה שוב.')}
             </Text>
             <ScrollView style={styles.list}>
               {paired.length === 0 ? (
-                <Text style={styles.empty}>אין מכשירים מוכרים.</Text>
+                <Text style={styles.empty}>{t('אין מכשירים מוכרים.')}</Text>
               ) : (
                 paired.map((d) => {
                   const on = selected.has(d.address);
@@ -119,8 +119,8 @@ export function CarBluetoothCard() {
                 })
               )}
             </ScrollView>
-            <Button title="שמור" onPress={save} />
-            <Button title="ביטול" variant="ghost" onPress={() => setPickerOpen(false)} />
+            <Button title={t('שמור')} onPress={save} />
+            <Button title={t('ביטול')} variant="ghost" onPress={() => setPickerOpen(false)} />
           </View>
         </View>
       </Modal>
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption + 1,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textSecondary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
     lineHeight: 20,
     marginBottom: theme.spacing.md,
   },
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.semibold,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   denied: {
     flexDirection: 'row',
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption + 1,
     fontFamily: theme.fonts.regular,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
   overlay: { flex: 1, backgroundColor: theme.colors.overlay, justifyContent: 'center', padding: theme.spacing.lg },
   sheet: {
@@ -215,6 +215,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.body,
     fontFamily: theme.fonts.medium,
     color: theme.colors.textPrimary,
-    textAlign: TEXT_RIGHT,
+    textAlign: TEXT_START,
   },
 });
