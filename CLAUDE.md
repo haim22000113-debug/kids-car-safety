@@ -629,7 +629,15 @@ USE_FULL_SCREEN_INTENT באנדרואיד 14+), המעורר עדיין מתקש
   **9.12:** נמצא ש-`expo-updates` היה מוגדר עם `updates.url` ובדק עדכונים מול השרת של Expo
   בכל פתיחה. כובה (`enabled: false`, `checkAutomatically: NEVER`); `__tests__/noNetwork.test.ts`
   נועל את זה ואת היעדר fetch/XHR/axios. טופס "אבטחת נתונים" ב-Play: "לא אוספת ולא משתפת".
-- **AAB:** פרופיל `production` ב-eas.json (`app-bundle`, `autoIncrement`,
+- **AAB — נבנה ב-GitHub Actions** (החלטת הבעלים 17.12, אפשרות א'): `build-aab.yml`, רץ רק על קומיט
+  עם `[aab]` בהודעה או ידנית. חתום במפתח העלאה (alias `upload`, PKCS12) מהסודות
+  `ANDROID_UPLOAD_KEYSTORE_B64` + `ANDROID_UPLOAD_PASSWORD` — **הבעלים מוסיף אותם באתר GitHub**
+  (ה-proxy חוסם כתיבת סודות מהסשן). לבעלים יש גיבוי של הקובץ והסיסמה. הבנייה בודקת R8 ושטביעת
+  האצבע היא `5E:AB:2E:9A:...:42:30` (מלאה ב-workflow). versionCode = 100000 + run_number (מעל טווח
+  ה-APK). התוצר: release פרטי `aab-latest` (AAB + mapping.txt). Play App Signing: גוגל מחזיקה את
+  מפתח האפליקציה, ומפתח העלאה שאבד אפשר לאפס. ה-APK לבדיקות שטח נשאר חתום ב-debug — אי אפשר
+  לעדכן ממנו לגרסת החנות בלי להסיר קודם.
+- **AAB דרך EAS (לא בשימוש כרגע):** פרופיל `production` ב-eas.json (`app-bundle`, `autoIncrement`,
   `appVersionSource: remote`). מפתח החתימה מנוהל ב-EAS. הבנייה הראשונה מהמחשב של
   הבעלים: `eas build -p android --profile production`. מסך האבחון מוסתר בכל בנייה
   (ראה "מסך האבחון — רק לבעלים").

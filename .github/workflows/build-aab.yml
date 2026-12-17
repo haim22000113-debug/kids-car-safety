@@ -1,0 +1,161 @@
+# בונה AAB חתום ל-Google Play (בדיקה סגורה / פרסום).
+# רץ רק כשמבקשים: קומיט שההודעה שלו מכילה [aab], או ידנית מלשונית Actions.
+#
+# החתימה: מפתח העלאה (upload key) שנשמר בסודות של המאגר. גוגל חותמת את
+# האפליקציה עצמה במפתח משלה (Play App Signing), ולכן אם מפתח ההעלאה אובד -
+# אפשר לבקש מגוגל לאפס אותו. לבעלים יש עותק גיבוי של הקובץ והסיסמה.
+#   ANDROID_UPLOAD_KEYSTORE_B64 - קובץ ה-p12 בקידוד base64
+#   ANDROID_UPLOAD_PASSWORD     - סיסמת הקובץ והמפתח (אותה סיסמה), alias: upload
+#
+# prebuild רץ כאן על שרת זמני ונזרק בסוף - תיקיית android/ לא נכנסת למאגר.
+
+name: Build AAB for Google Play
+
+on:
+  push:
+    branches: [claude/kids-car-safety-hpvwkp]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-aab-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[aab]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      # טביעת האצבע של מפתח ההעלאה (מידע ציבורי, לא סוד). הבנייה נכשלת אם ה-AAB
+      # נחתם במפתח אחר - למשל מפתח debug, שגוגל דוחה.
+      EXPECTED_UPLOAD_SHA256: '5E:AB:2E:9A:B1:93:03:9E:32:D9:BF:69:27:82:3B:83:03:FB:44:DD:33:AA:46:79:2A:6A:EF:A6:F4:B6:42:30'
+    steps:
+      - name: Check signing secrets
+        env:
+          KS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          PW: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            echo "::error::חסרים הסודות ANDROID_UPLOAD_KEYSTORE_B64 / ANDROID_UPLOAD_PASSWORD בהגדרות המאגר"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Tests
+        run: npm test -- --ci
+
+      # Play דורשת versionCode עולה בכל העלאה. טווח נפרד מבניות ה-APK (1000+),
+      # כדי שגרסה מהחנות תמיד תהיה "חדשה יותר" מכל קובץ שהותקן ידנית.
+      - name: Store versionCode
+        run: |
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json','utf8'));j.expo.android.versionCode=100000+Number(process.env.GITHUB_RUN_NUMBER);fs.writeFileSync('app.json',JSON.stringify(j,null,2));console.log('versionCode',j.expo.android.versionCode,'versionName',j.expo.version)"
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Increase Gradle and Kotlin memory
+        working-directory: android
+        run: |
+          sed -i '/^org.gradle.jvmargs=/d; /^kotlin.daemon.jvmargs=/d' gradle.properties
+          echo >> gradle.properties
+          echo 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1536m' >> gradle.properties
+          echo 'kotlin.daemon.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1536m' >> gradle.properties
+
+      # התבנית של prebuild חותמת release במפתח debug. מוסיפים בסוף הקובץ בלוק
+      # שמחליף את החתימה במפתח ההעלאה (בלוק android שני מגדיר את אותו אובייקט).
+      - name: Use upload key for release signing
+        env:
+          KS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          cat >> android/app/build.gradle <<'EOF'
+
+          android {
+              signingConfigs {
+                  upload {
+                      storeFile file(System.getenv('UPLOAD_STORE_FILE'))
+                      storeType 'pkcs12'
+                      storePassword System.getenv('UPLOAD_PASSWORD')
+                      keyAlias 'upload'
+                      keyPassword System.getenv('UPLOAD_PASSWORD')
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.upload
+                  }
+              }
+          }
+          EOF
+          tail -n 20 android/app/build.gradle
+
+      - name: Build release AAB
+        working-directory: android
+        env:
+          UPLOAD_STORE_FILE: ${{ runner.temp }}/upload.p12
+          UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
+          EXPO_PUBLIC_BUILD_ID: ${{ github.sha }}
+        run: ./gradlew bundleRelease --no-daemon
+
+      - name: Remove key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.p12"
+
+      # R8 (דרישת Play) רץ, וה-AAB חתום במפתח ההעלאה ולא ב-debug.
+      - name: Verify R8 and signature
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          ls -la "$AAB" android/app/build/outputs/mapping/release/mapping.txt
+          FP=$(keytool -printcert -jarfile "$AAB" | grep -m1 'SHA256:' | awk '{print $2}')
+          echo "טביעת אצבע: $FP"
+          if [ "$FP" != "$EXPECTED_UPLOAD_SHA256" ]; then
+            echo "::error::ה-AAB לא חתום במפתח ההעלאה ($FP)"
+            exit 1
+          fi
+
+      - name: Collect files
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/bundle/release/app-release.aab out/little-shield.aab
+          cp android/app/build/outputs/mapping/release/mapping.txt out/mapping.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: little-shield-aab
+          path: out/
+
+      # release פרטי במאגר (לא במאגר ההורדות הציבורי): הקובץ מיועד להעלאה ל-Play.
+      - name: Publish as release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=aab-latest
+          TITLE="Little Shield AAB (${GITHUB_SHA::7}, build $((100000 + GITHUB_RUN_NUMBER)))"
+          NOTES="להעלאה ל-Google Play. mapping.txt = קובץ ה-deobfuscation (אופציונלי)."
+          retry() { for i in 1 2 3 4 5; do "$@" && return 0; sleep $((i * 15)); done; return 1; }
+          create_if_missing() {
+            gh release view "$TAG" >/dev/null 2>&1 ||
+              gh release create "$TAG" --title "$TITLE" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
+          }
+          retry create_if_missing
+          retry gh release upload "$TAG" out/little-shield.aab out/mapping.txt --clobber
+          retry gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --draft=false
