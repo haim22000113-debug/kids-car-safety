@@ -46,7 +46,8 @@ TaskManager.defineTask(LOCATION_TASK, async ({ data, error }) => {
     if (previous && latest - previous > config.LOCATION_STALE_SECONDS * 1000) {
       logEvent(
         TripEventName.PERMISSION_CHANGED,
-        `מיקום חזר להגיע אחרי ${Math.round((latest - previous) / 60_000)} דקות`
+        // מספר הדגימות מבדיל בין "לא נמדד מיקום" (1) לבין "נמדד אבל נמסר באיחור, בבת אחת" (הרבה).
+        `מיקום חזר להגיע אחרי ${Math.round((latest - previous) / 60_000)} דקות (${locations.length} דגימות)`
       );
     }
   }

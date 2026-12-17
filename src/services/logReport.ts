@@ -25,6 +25,9 @@ export async function buildLogReport(): Promise<string> {
     'מיקום ברקע: ' + (permissions?.background ? 'ניתנה' : 'חסרה'),
     'זיהוי תנועה: ' +
       (vehicleDetection.isSupported() ? (vehicleDetection.isTracking() ? 'פעיל' : 'כבוי') : 'לא נתמך'),
+    // בדיקת שטח 17.12: מיקום הגיע רק כל 10-16 דקות. בלי השורה הזו אי אפשר לדעת
+    // מהיומן אם הטלפון מגביל את האפליקציה ברקע.
+    'פעולה ברקע ללא הגבלה: ' + batteryLine(),
     '',
     '=== חיישנים (גוגל) ===',
     ...nativeHistory.map(
@@ -37,6 +40,15 @@ export async function buildLogReport(): Promise<string> {
     ),
   ];
   return lines.join(String.fromCharCode(10));
+}
+
+function batteryLine(): string {
+  if (!vehicleDetection.isSupported()) return 'לא ידוע';
+  try {
+    return vehicleDetection.isIgnoringBatteryOptimizations() ? 'כן' : 'לא - הטלפון עלול להשהות את ההגנה';
+  } catch {
+    return 'לא ידוע';
+  }
 }
 
 /**
