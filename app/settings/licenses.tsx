@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../src/theme';
 import { TEXT_LEFT, TEXT_RIGHT } from '../../src/i18n/rtl';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
+import { CREDITS_LINE } from '../../src/content/credits';
 import { Icon } from '../../src/components/Icon';
 import { LICENSE_TEXTS, OSS_PACKAGES, OssPackage } from '../../src/content/openSourceLicenses';
 
@@ -72,6 +73,8 @@ export default function Licenses() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <Text style={styles.intro}>
+            {`Little Shield ${CREDITS_LINE}.`}
+            {'\n\n'}
             Little Shield בנויה בעזרת ספריות קוד פתוח. תודה למפתחים שלהן. לחיצה על ספרייה מציגה את
             הודעת זכויות היוצרים ואת נוסח הרישיון שלה.
           </Text>

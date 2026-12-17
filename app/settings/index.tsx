@@ -5,6 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { DIAGNOSTICS_TAPS, normalizeCode, relockAfterVisit, unlockDiagnostics } from '../../src/diagnostics';
 
+import { CREDITS_LINE } from '../../src/content/credits';
+
 /** איזו בנייה מותקנת (7 תווים מהקומיט). מוגדר רק בבנייה של GitHub. */
 const BUILD_ID = (process.env.EXPO_PUBLIC_BUILD_ID ?? '').slice(0, 7);
 import { shareLogReport } from '../../src/services/logReport';
@@ -524,6 +526,7 @@ export default function Settings() {
             {BUILD_ID ? ` (${BUILD_ID})` : ''}
           </Text>
         </Pressable>
+        <Text style={styles.creditsText}>{CREDITS_LINE}</Text>
       </ScrollView>
 
       <Modal visible={codeVisible} transparent animationType="fade" onRequestClose={() => setCodeVisible(false)}>
@@ -839,5 +842,12 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     textAlign: 'center',
     marginTop: theme.spacing.xl,
+  },
+  creditsText: {
+    fontSize: theme.typography.caption,
+    fontFamily: theme.fonts.regular,
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+    marginTop: theme.spacing.xs,
   },
 });
