@@ -6,6 +6,7 @@
 # אפשר לבקש מגוגל לאפס אותו. לבעלים יש עותק גיבוי של הקובץ והסיסמה.
 #   ANDROID_UPLOAD_KEYSTORE_B64 - קובץ ה-p12 בקידוד base64
 #   ANDROID_UPLOAD_PASSWORD     - סיסמת הקובץ והמפתח (אותה סיסמה), alias: upload
+#   (או UPLOADPASSWORD - שם חלופי בלי קו תחתון, קל להקליד בטלפון)
 #
 # prebuild רץ כאן על שרת זמני ונזרק בסוף - תיקיית android/ לא נכנסת למאגר.
 
@@ -36,7 +37,7 @@ jobs:
       - name: Check signing secrets
         env:
           KS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
-          PW: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
+          PW: ${{ secrets.ANDROID_UPLOAD_PASSWORD || secrets.UPLOADPASSWORD }}
         run: |
           if [ -z "$KS" ] || [ -z "$PW" ]; then
             echo "::error::חסרים הסודות ANDROID_UPLOAD_KEYSTORE_B64 / ANDROID_UPLOAD_PASSWORD בהגדרות המאגר"
@@ -112,7 +113,7 @@ jobs:
         working-directory: android
         env:
           UPLOAD_STORE_FILE: ${{ runner.temp }}/upload.p12
-          UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
+          UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD || secrets.UPLOADPASSWORD }}
           EXPO_PUBLIC_BUILD_ID: ${{ github.sha }}
         run: ./gradlew bundleRelease --no-daemon
 
