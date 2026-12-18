@@ -659,7 +659,7 @@ USE_FULL_SCREEN_INTENT באנדרואיד 14+), המעורר עדיין מתקש
   נועל את זה ואת היעדר fetch/XHR/axios. טופס "אבטחת נתונים" ב-Play: "לא אוספת ולא משתפת".
 - **AAB — נבנה ב-GitHub Actions** (החלטת הבעלים 17.12, אפשרות א'): `build-aab.yml`, רץ רק על קומיט
   עם `[aab]` בהודעה או ידנית. חתום במפתח העלאה (alias `upload`, PKCS12) מהסודות
-  `ANDROID_UPLOAD_KEYSTORE_B64` + `ANDROID_UPLOAD_PASSWORD` — **הבעלים הוסיף אותם באתר GitHub (18.12, מהטלפון)**
+  `ANDROID_UPLOAD_KEYSTORE_B64` + `ANDROID_UPLOAD_PASSWORD` — **הבעלים הוסיף אותם באתר GitHub (18.12, מהטלפון)**. הבנייה מקבלת גם `UPLOADPASSWORD` כשם חלופי לסיסמה (מקלדת הטלפון שיבשה את הקו התחתון)
   (ה-proxy חוסם כתיבת סודות מהסשן). לבעלים יש גיבוי של הקובץ והסיסמה. הבנייה בודקת R8 ושטביעת
   האצבע היא `5E:AB:2E:9A:...:42:30` (מלאה ב-workflow). versionCode = 100000 + run_number (מעל טווח
   ה-APK). התוצר: release פרטי `aab-latest` (AAB + mapping.txt). Play App Signing: גוגל מחזיקה את
