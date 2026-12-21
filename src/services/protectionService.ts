@@ -168,6 +168,15 @@ async function isSuppressed(): Promise<boolean> {
   }
 
   if (notWithMe.scope === 'trip') {
+    /**
+     * הצד הנייטיב כבר ניצל את הדילוג על יציאה קודמת? אז הדילוג נגמר, וזו
+     * כנראה נסיעה אחרת - מתריעים. בספק (אולי זו אותה נסיעה, שזוהתה שוב
+     * לפי מיקום) עדיפה אזהרה מיותרת על פני שתיקה בנסיעה עם ילדים.
+     */
+    if (vehicleDetection.consumeSuppressionUsed()) {
+      await clearNotWithMe();
+      return false;
+    }
     await clearNotWithMe();
     return true;
   }
@@ -202,6 +211,14 @@ function toTrip(snapshot: AutoTripSnapshot): Trip {
  */
 let warningFromNativeExit = false;
 
+/**
+ * סגירת אירוע מושתק ("הילדים לא איתי") בלי לגעת בצד הנייטיב.
+ *
+ * השתקה ב-JS לעולם לא מבטלת אזעקה או שיחה שהצד הנייטיב כבר תזמן: לנייטיב
+ * יש השתקה משלו, ואם הוא בכל זאת התריע - ייתכן שזו נסיעה אחרת, עם ילדים.
+ */
+let keepNativeChain = false;
+
 const handlers: tripStateService.Handlers = {
   onFirstWarning: async () => {
     // ההורה אמר שהילדים לא איתו - אין על מה להתריע ובטח שלא להתקשר.
@@ -214,11 +231,15 @@ const handlers: tripStateService.Handlers = {
        * להסלמה (ופתחה להורה מסך אזהרה), ונשארה שם עד 6 שעות - ובזמן הזה
        * התעלמה מכל נסיעה חדשה, גם כזו שהילדים כן בה.
        *
-       * reset ולא confirmSafe: לא נרשמת נסיעה "עם אזהרה" בהיסטוריה. הביטול
-       * בדרך גם מסמן אישור בצד הנייטיב, כך שיציאה מאוחרת מגוגל על אותה
-       * נסיעה לא תתחיל אזעקה.
+       * reset ולא confirmSafe: לא נרשמת נסיעה "עם אזהרה" בהיסטוריה.
+       * keepNativeChain: האיפוס לא מבטל שום דבר בצד הנייטיב. ראה שם.
        */
-      await tripStateService.reset();
+      keepNativeChain = true;
+      try {
+        await tripStateService.reset();
+      } finally {
+        keepNativeChain = false;
+      }
       return;
     }
 
@@ -287,8 +308,8 @@ const handlers: tripStateService.Handlers = {
     const ids = await TripStateStorage.loadWarningIds();
     await cancelWarningLadder(ids);
     await TripStateStorage.clearWarningIds();
-    // ובעיקר: מבטלים את השיחה לאיש הקשר.
-    vehicleDetection.cancelEscalation();
+    // ובעיקר: מבטלים את השיחה לאיש הקשר. לא כשסוגרים אירוע מושתק.
+    if (!keepNativeChain) vehicleDetection.cancelEscalation();
   },
   onPersistTrip: async (snapshot) => {
     await TripStorage.saveTrip(toTrip(snapshot));
@@ -485,6 +506,15 @@ async function handlePendingVehicleEvent(): Promise<void> {
     const state = tripStateService.getSnapshot().state;
     const hasKnownTrip = state !== TripState.IDLE && state !== TripState.CONFIRMED_SAFE;
     const enteredBeforeExit = pending.enteredAt > 0 && pending.enteredAt <= pending.at;
+
+    // יציאה ישנה בלי כניסה ידועה: כמו קודם, רק ליומן. ראה
+    // UNKNOWN_ENTRY_EXIT_MAX_AGE_MINUTES.
+    const recentEnough =
+      Date.now() - pending.at <= config.UNKNOWN_ENTRY_EXIT_MAX_AGE_MINUTES * 60_000;
+    if (!hasKnownTrip && !enteredBeforeExit && !recentEnough) {
+      logEvent(TripEventName.VEHICLE_EXIT_DETECTED, 'יציאה ישנה בלי כניסה ידועה - לא נפתחה אזהרה');
+      return;
+    }
 
     if (!hasKnownTrip) {
       logEvent(

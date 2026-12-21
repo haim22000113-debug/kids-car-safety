@@ -20,6 +20,7 @@ const mockCancelEscalation = jest.fn();
 const mockScheduleEscalation = jest.fn();
 const mockSetSuppression = jest.fn();
 let mockPending: { type: string; at: number; enteredAt: number } | null = null;
+let mockSuppressionUsed = false;
 jest.mock('../modules/vehicle-detection', () => ({
   getLastAckAt: () => 0,
   cancelEscalation: () => mockCancelEscalation(),
@@ -27,7 +28,11 @@ jest.mock('../modules/vehicle-detection', () => ({
   setLowBatteryPercent: jest.fn(),
   scheduleEscalation: (at: number) => mockScheduleEscalation(at),
   setSuppression: (until: number, once: boolean) => mockSetSuppression(until, once),
-  consumeSuppressionUsed: () => false,
+  consumeSuppressionUsed: () => {
+    const used = mockSuppressionUsed;
+    mockSuppressionUsed = false;
+    return used;
+  },
   consumeConfirmation: () => 0,
   getPendingEvent: () => mockPending,
   clearPendingEvent: () => {
@@ -95,6 +100,7 @@ describe('"הילדים לא איתי" - פג תוקף ולא נתקע', () => {
     mockSetSuppression.mockClear();
     mockScheduleWarningLadder.mockClear();
     mockPending = null;
+    mockSuppressionUsed = false;
     await AsyncStorage.clear();
   });
 
@@ -133,8 +139,8 @@ describe('"הילדים לא איתי" - פג תוקף ולא נתקע', () => {
     expect(mockScheduleWarningLadder).not.toHaveBeenCalled();
     expect(mockScheduleEscalation).not.toHaveBeenCalled();
     expect(tripStateService.needsAttention()).toBe(false);
-    // מסמן אישור בצד הנייטיב, כדי שיציאה מאוחרת מגוגל לא תתחיל אזעקה.
-    expect(mockCancelEscalation).toHaveBeenCalled();
+    // השתקה ב-JS לעולם לא מבטלת אזעקה או שיחה שהצד הנייטיב תזמן.
+    expect(mockCancelEscalation).not.toHaveBeenCalled();
     // נשאר בתוקף עד סוף היום.
     expect((await currentNotWithMe()).active).toBe(true);
 
@@ -162,6 +168,24 @@ describe('"הילדים לא איתי" - פג תוקף ולא נתקע', () => {
     await tripStateService.onVehicleExit(undefined, now + HOUR + 20 * 60_000);
     expect(tripStateService.getSnapshot().state).toBe(TripState.WARNING);
     expect(mockScheduleWarningLadder).toHaveBeenCalled();
+  });
+
+  it('"לנסיעה הבאה" שהצד הנייטיב כבר ניצל - מתריעים, ולא מבטלים את השרשרת הנייטיב', async () => {
+    const now = Date.now();
+    await saveUserWith({ active: true, scope: 'trip', setAt: new Date(now - 3 * HOUR).toISOString() });
+    await saveActiveTrip(now - 15 * 60_000);
+    // הנייטיב דילג על יציאה בנסיעה קודמת, וה-JS עוד לא שמע על זה.
+    mockSuppressionUsed = true;
+
+    const protectionService = require('../src/services/protectionService');
+    const tripStateService = require('../src/services/tripStateService');
+    await protectionService.ensureEngineReady();
+    await tripStateService.onVehicleExit(undefined, now);
+
+    expect(tripStateService.getSnapshot().state).toBe(TripState.WARNING);
+    expect(mockScheduleEscalation).toHaveBeenCalled();
+    expect(mockCancelEscalation).not.toHaveBeenCalled();
+    expect((await currentNotWithMe()).active).toBe(false);
   });
 
   it('עליית האפליקציה ביום חדש לא משתיקה את הצד הנייטיב לכל היום', async () => {
@@ -209,5 +233,18 @@ describe('יציאה מרכב שגוגל לא ראתה בה כניסה', () => {
     expect(mockScheduleEscalation).toHaveBeenCalledWith(now - 10_000 + CALL_DEADLINE_MS);
     // את ההתראה העדינה והאזעקה הצד הנייטיב כבר מטפל - אין כפילות.
     expect(mockScheduleWarningLadder).not.toHaveBeenCalled();
+  });
+
+  it('יציאה ישנה בלי כניסה ידועה לא פותחת מסך אזהרה', async () => {
+    const now = Date.now();
+    mockPending = { type: 'EXIT_VEHICLE', at: now - 2 * 3_600_000, enteredAt: 0 };
+
+    const protectionService = require('../src/services/protectionService');
+    const tripStateService = require('../src/services/tripStateService');
+    await protectionService.restoreAfterRestart();
+
+    expect(tripStateService.needsAttention()).toBe(false);
+    expect(mockPush).not.toHaveBeenCalledWith('/warning');
+    expect(mockPending).toBeNull();
   });
 });
