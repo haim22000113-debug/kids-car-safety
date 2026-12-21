@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { AutoTripSnapshot, TripState } from '../models/TripState';
-import { Trip, isAutoProtectionEnabled } from '../models';
+import { ChildrenNotWithMeState, Trip, isAutoProtectionEnabled } from '../models';
 import { TripStorage, TripStateStorage, UserStorage } from '../storage';
 import { config } from '../config';
 import * as tripStateService from './tripStateService';
@@ -65,9 +65,24 @@ export async function syncNativeConfig(): Promise<void> {
   );
   vehicleDetection.setLowBatteryPercent(config.LOW_BATTERY_WARNING_PERCENT);
 
+  let notWithMe = user.settings.childrenNotWithMe;
+
+  /**
+   * "להיום" מאתמול כבר לא בתוקף.
+   *
+   * באג שנמצא בבדיקת קוד: הפונקציה הזו רצה בעליית האפליקציה לפני מסך
+   * הבית, שהוא זה שמכבה את ההגדרה ביום חדש. היא חישבה "עד סוף היום"
+   * מהיום החדש - והשתיקה את הצד הנייטיב לכל היום שאחרי.
+   */
+  if (isNotWithMeExpired(notWithMe)) {
+    const updated = await UserStorage.updateUser({
+      settings: { ...user.settings, childrenNotWithMe: { active: false, scope: null } },
+    });
+    notWithMe = updated?.settings.childrenNotWithMe ?? { active: false, scope: null };
+  }
+
   // אם הצד הנייטיב כבר ניצל את הדילוג החד-פעמי ("רק לנסיעה הזו"),
   // מכבים את ההגדרה גם אצל ההורה - אחרת היא הייתה נשארת דלוקה לנצח.
-  let notWithMe = user.settings.childrenNotWithMe;
   if (vehicleDetection.consumeSuppressionUsed() && notWithMe.active && notWithMe.scope === 'trip') {
     const updated = await UserStorage.updateUser({
       settings: { ...user.settings, childrenNotWithMe: { active: false, scope: null } },
@@ -108,10 +123,56 @@ function motionTickContext(): { awaitMotionConfirmation: boolean } {
   return { awaitMotionConfirmation: !walked };
 }
 
-/** האם ההורה הגדיר עכשיו "הילדים לא איתי". */
+/**
+ * "הילדים לא איתי - היום" שהופעל ביום אחר.
+ *
+ * בלי תאריך הפעלה - נחשב כפג תוקף: בספק עדיף אזהרה משתיקה.
+ */
+export function isNotWithMeExpired(state: ChildrenNotWithMeState, now: number = Date.now()): boolean {
+  if (!state.active || state.scope !== 'day') return false;
+  if (!state.setAt) return true;
+  return new Date(state.setAt).toDateString() !== new Date(now).toDateString();
+}
+
+async function clearNotWithMe(): Promise<void> {
+  const user = await UserStorage.getUser();
+  if (!user) return;
+  await UserStorage.updateUser({
+    settings: { ...user.settings, childrenNotWithMe: { active: false, scope: null } },
+  });
+  // שהצד הנייטיב לא ימשיך להשתיק אחרי שההגדרה נכבתה.
+  await syncNativeConfig();
+}
+
+/**
+ * האם להשתיק עכשיו את האזהרה, כי ההורה אמר "הילדים לא איתי".
+ *
+ * באג שנמצא בבדיקת קוד: עד עכשיו נבדק רק אם ההגדרה דלוקה. "להיום" כבתה
+ * רק כשההורה פתח את מסך הבית ביום חדש, ו"לנסיעה הבאה" כבתה רק בנסיעה
+ * ידנית או דרך הצד הנייטיב (שלא קיים באייפון). כל עוד לא - המזהה לפי
+ * מיקום, שבאייפון הוא היחיד, השתיק כל נסיעה, גם עם הילדים.
+ *
+ * עכשיו: "להיום" בתוקף רק באותו יום, ו"לנסיעה הבאה" נצרכת כאן בפעם
+ * הראשונה שהיא משתיקה משהו.
+ */
 async function isSuppressed(): Promise<boolean> {
   const user = await UserStorage.getUser();
-  return !!user?.settings.childrenNotWithMe.active;
+  const notWithMe = user?.settings.childrenNotWithMe;
+  if (!notWithMe?.active) return false;
+
+  if (notWithMe.scope === 'day') {
+    if (!isNotWithMeExpired(notWithMe)) return true;
+    await clearNotWithMe();
+    logEvent(TripEventName.WARNING_SENT, '"הילדים לא איתי - היום" פג תוקף, מתריעים');
+    return false;
+  }
+
+  if (notWithMe.scope === 'trip') {
+    await clearNotWithMe();
+    return true;
+  }
+
+  return true;
 }
 
 function toTrip(snapshot: AutoTripSnapshot): Trip {
@@ -146,6 +207,18 @@ const handlers: tripStateService.Handlers = {
     // ההורה אמר שהילדים לא איתו - אין על מה להתריע ובטח שלא להתקשר.
     if (await isSuppressed()) {
       logEvent(TripEventName.WARNING_SENT, 'דולג: הילדים לא איתי');
+      /**
+       * סוגרים את האירוע, לא רק מדלגים על ההתראה.
+       *
+       * באג שנמצא בבדיקת קוד: המכונה נשארה במצב אזהרה, עברה אחרי 3 דקות
+       * להסלמה (ופתחה להורה מסך אזהרה), ונשארה שם עד 6 שעות - ובזמן הזה
+       * התעלמה מכל נסיעה חדשה, גם כזו שהילדים כן בה.
+       *
+       * reset ולא confirmSafe: לא נרשמת נסיעה "עם אזהרה" בהיסטוריה. הביטול
+       * בדרך גם מסמן אישור בצד הנייטיב, כך שיציאה מאוחרת מגוגל על אותה
+       * נסיעה לא תתחיל אזעקה.
+       */
+      await tripStateService.reset();
       return;
     }
 
@@ -401,16 +474,24 @@ async function handlePendingVehicleEvent(): Promise<void> {
      *
      * הפתרון: אם המודול הנייטיב יודע לספר שקדמה ליציאה כניסה לרכב, אנחנו
      * משחזרים קודם את הכניסה הזו. המכונה נכנסת ל-ACTIVE עם זמן התחלה
-     * אמיתי, ואז היציאה מתפרשת נכון. כשלא הייתה כניסה - ההתנהגות נשארת
-     * כשהייתה, והמכונה מתעלמת בצדק.
+     * אמיתי, ואז היציאה מתפרשת נכון.
+     *
+     * וכשגוגל פספסה את הכניסה: באג שנמצא בבדיקת קוד. קודם המכונה התעלמה
+     * מהיציאה - אבל הצד הנייטיב לא מתעלם. הוא כבר הציג התראה ותזמן אזעקה
+     * ושיחה לאיש הקשר. האפליקציה הראתה מסך בית רגוע, בלי כפתור "ראיתי",
+     * בזמן שהשיחה בדרך. עכשיו מתחילים את הנסיעה מרגע היציאה, כדי שמה
+     * שהאפליקציה מראה יתאים למה שבאמת קורה בטלפון.
      */
     const state = tripStateService.getSnapshot().state;
     const hasKnownTrip = state !== TripState.IDLE && state !== TripState.CONFIRMED_SAFE;
     const enteredBeforeExit = pending.enteredAt > 0 && pending.enteredAt <= pending.at;
 
-    if (!hasKnownTrip && enteredBeforeExit) {
-      logEvent(TripEventName.VEHICLE_ENTER_DETECTED, 'שוחזר מהמודול הנייטיב');
-      await tripStateService.onVehicleEnter(pending.enteredAt);
+    if (!hasKnownTrip) {
+      logEvent(
+        TripEventName.VEHICLE_ENTER_DETECTED,
+        enteredBeforeExit ? 'שוחזר מהמודול הנייטיב' : 'לא נקלטה כניסה - הצד הנייטיב כבר התריע'
+      );
+      await tripStateService.onVehicleEnter(enteredBeforeExit ? pending.enteredAt : pending.at);
     }
 
     warningFromNativeExit = true;
@@ -507,7 +588,7 @@ async function closeManualTripsAfterAck(ackAt: number): Promise<void> {
   }
 }
 
-export async function acknowledgeWarning(): Promise<void> {
+export async function acknowledgeWarning(via: string = 'מהתראה'): Promise<void> {
   // ראשון, ובלי לחכות לכלום: האזעקה והשיחה בצד הנייטיב.
   vehicleDetection.cancelEscalation();
 
@@ -518,5 +599,5 @@ export async function acknowledgeWarning(): Promise<void> {
   await cancelWarningLadder(ids);
   await TripStateStorage.clearWarningIds();
   await closeManualTripsAfterAck(Date.now());
-  logEvent(TripEventName.USER_CONFIRMED_SAFE, 'ראיתי, אני מטפל (מהתראה)');
+  logEvent(TripEventName.USER_CONFIRMED_SAFE, `ראיתי, אני מטפל (${via})`);
 }
