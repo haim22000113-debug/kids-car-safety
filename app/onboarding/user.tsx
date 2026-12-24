@@ -6,11 +6,14 @@ import { TextField } from '../../src/components/TextField';
 import { Stepper } from '../../src/components/Stepper';
 import { Button } from '../../src/components/Button';
 import { theme } from '../../src/theme';
+import { getParentDraft, saveParentDraft } from '../../src/onboarding/draft';
 
 // Onboarding - פרטי הורה (סעיף 7): שם פרטי + מספר ילדים.
+// זה השלב הראשון, ולכן אין בו כפתור חזרה. הערכים נטענים מהטיוטה כדי שמי
+// שחזר לכאן ממסך הילדים יראה את מה שכבר הקליד.
 export default function OnboardingUser() {
-  const [firstName, setFirstName] = useState('');
-  const [childrenCount, setChildrenCount] = useState(1);
+  const [firstName, setFirstName] = useState(() => getParentDraft().parentName);
+  const [childrenCount, setChildrenCount] = useState(() => getParentDraft().childrenCount);
   const [error, setError] = useState<string | null>(null);
 
   const onContinue = () => {
@@ -19,6 +22,7 @@ export default function OnboardingUser() {
       setError('אנא הכנס שם פרטי');
       return;
     }
+    saveParentDraft(trimmed, childrenCount);
     router.push({
       pathname: '/onboarding/children',
       params: { name: trimmed, count: String(childrenCount) },

@@ -118,8 +118,9 @@ export default function EmergencyContact() {
 
   return (
     <FormScreen
-      showBack={!fromOnboarding}
-      backFallback="/settings"
+      // גם בהגדרה הראשונית: חזרה למסך הילדים כדי לתקן שם או גיל.
+      showBack
+      backFallback={fromOnboarding ? '/onboarding/user' : '/settings'}
       footer={
         <>
           <Button title="שמור" onPress={onSave} loading={saving} />

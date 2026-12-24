@@ -11,10 +11,7 @@ import { createDefaultUser, Child } from '../../src/models';
 import { trackEvent } from '../../src/analytics/analyticsService';
 import { AnalyticsEvent } from '../../src/analytics/events';
 
-interface ChildDraft {
-  name: string;
-  age: string;
-}
+import { ChildDraft, getChildrenDraft, saveChildrenDraft } from '../../src/onboarding/draft';
 
 // Children Setup (סעיף 7).
 export default function OnboardingChildren() {
@@ -22,14 +19,17 @@ export default function OnboardingChildren() {
   const parentName = params.name ?? '';
   const count = Math.max(1, Math.min(10, parseInt(params.count ?? '1', 10) || 1));
 
-  const [children, setChildren] = useState<ChildDraft[]>(
-    Array.from({ length: count }, () => ({ name: '', age: '' }))
-  );
+  // נטען מהטיוטה: מי שחזר אחורה ונכנס שוב לא מאבד שמות וגילאים שכבר הקליד.
+  const [children, setChildren] = useState<ChildDraft[]>(() => getChildrenDraft(count));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const updateChild = (index: number, patch: Partial<ChildDraft>) => {
-    setChildren((prev) => prev.map((c, i) => (i === index ? { ...c, ...patch } : c)));
+    setChildren((prev) => {
+      const next = prev.map((c, i) => (i === index ? { ...c, ...patch } : c));
+      saveChildrenDraft(next);
+      return next;
+    });
     if (error) setError(null);
   };
 
@@ -47,7 +47,11 @@ export default function OnboardingChildren() {
     }
 
     setSaving(true);
-    const user = createDefaultUser(parentName);
+    // אם ההורה כבר עבר כאן, המשיך, וחזר אחורה כדי לתקן - מעדכנים את
+    // המשתמש הקיים במקום ליצור חדש, כדי לא למחוק הגדרות או איש קשר.
+    const existing = await UserStorage.getUser();
+    const user = existing ?? createDefaultUser(parentName);
+    user.name = parentName;
     const childList: Child[] = children.map((c, index) => ({
       id: `child_${Date.now()}_${index}`,
       name: c.name.trim(),
@@ -58,14 +62,22 @@ export default function OnboardingChildren() {
     user.onboardingCompleted = true;
 
     await UserStorage.saveUser(user);
-    trackEvent(AnalyticsEvent.ONBOARDING_COMPLETED);
-    childList.forEach((c) => trackEvent(AnalyticsEvent.CHILD_ADDED, { age: c.age }));
+    if (!existing?.onboardingCompleted) {
+      trackEvent(AnalyticsEvent.ONBOARDING_COMPLETED);
+      childList.forEach((c) => trackEvent(AnalyticsEvent.CHILD_ADDED, { age: c.age }));
+    }
+    setSaving(false);
 
-    router.replace({ pathname: '/settings/emergency-contact', params: { fromOnboarding: '1' } });
+    // push ולא replace: כך כפתור החזרה במסך איש הקשר מחזיר לכאן.
+    router.push({ pathname: '/settings/emergency-contact', params: { fromOnboarding: '1' } });
   };
 
   return (
-    <FormScreen footer={<Button title="המשך" onPress={onContinue} loading={saving} />}>
+    <FormScreen
+      showBack
+      backFallback="/onboarding/user"
+      footer={<Button title="המשך" onPress={onContinue} loading={saving} />}
+    >
       <Text style={styles.title}>הוספת ילדים</Text>
 
       {children.map((child, index) => (
