@@ -82,8 +82,10 @@ def framed(src, caption, path):
 def feature_graphic(path):
     W, H = 1024, 500
     canvas = gradient(W, H).convert('RGBA')
-    icon = Image.open(os.path.join(ROOT, 'assets', 'adaptive-icon.png')).convert('RGBA').resize((420, 420), Image.LANCZOS)
-    canvas.alpha_composite(icon, (W - 420 - 40, (H - 420) // 2))
+    # הלוגו כחול כהה, ולכן על הרקע הכחול הוא יושב בתוך ריבוע לבן מעוגל.
+    icon = Image.open(os.path.join(ROOT, 'assets', 'icon.png')).convert('RGB').resize((1280, 1280), Image.LANCZOS)
+    icon = rounded(icon, 280).resize((320, 320), Image.LANCZOS)
+    canvas.alpha_composite(icon, (W - 320 - 60, (H - 320) // 2))
     d = ImageDraw.Draw(canvas)
     d.text((70, 170), 'Little Shield', font=ImageFont.truetype(FONT_BOLD, 76), fill=(255, 255, 255))
     rtl_text(d, (70 + 520, 300), 'רגע לפני שיוצאים מהרכב', ImageFont.truetype(FONT_REG, 46), (230, 236, 255), 'rm')

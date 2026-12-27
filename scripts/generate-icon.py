@@ -1,19 +1,22 @@
 """
-מייצר את אייקון האפליקציה: מגן לבן עם וי כחול, על רקע כחול המותג.
-
-אותו סמל כמו במסך הפתיחה (shield-checkmark), כדי שהאייקון בטלפון והאפליקציה
-עצמה ייראו כמו מוצר אחד. מצויר בקוד ולא בתוכנת עיצוב - כדי שכל שינוי צבע
-יהיה שורה אחת כאן.
+מייצר את כל אייקוני האפליקציה מהלוגו שהבעלים בחר (27.12.2026, "לוגו 8"):
+טלפון, פעמון ומגן עם וי, על רקע לבן. קובץ המקור: store/graphics/logo-source.png.
 
 הרצה:  python3 scripts/generate-icon.py
-יוצר: assets/icon.png (1024, רקע מלא), assets/adaptive-icon.png (חזית שקופה
-לאנדרואיד - הרקע נקבע ב-app.json, adaptiveIcon.backgroundColor), ו-
-assets/notification-icon.png (צללית לבנה לשורת ההתראות; אנדרואיד צובע אותה).
+יוצר: assets/icon.png ו-assets/splash-icon.png (1024, רקע לבן),
+assets/adaptive-icon.png (אנדרואיד; הלוגו קטן יותר כדי שלא ייחתך בעיגול, והרקע
+ב-app.json הוא לבן), store/graphics/icon-512.png (לחנות), ו-
+assets/notification-icon.png (צללית לבנה של מגן עם וי לשורת ההתראות. אנדרואיד מציג
+שם רק צורה בצבע אחד, והלוגו המלא היה הופך לכתם).
 """
+import math
+import os
+
 from PIL import Image, ImageDraw
 
-PRIMARY_TOP = (59, 106, 245)   # #3B6AF5
-PRIMARY_BOTTOM = (31, 67, 196)  # #1F43C4
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOGO = os.path.join(ROOT, 'store', 'graphics', 'logo-source.png')
+
 PRIMARY = (47, 91, 234)        # #2F5BEA
 SS = 4                         # supersampling להחלקת קצוות
 SIZE = 1024
@@ -61,27 +64,47 @@ def draw_mark(img, scale, offset_y=0):
         d.ellipse([p[0] - rr, p[1] - rr, p[0] + rr, p[1] + rr], fill=PRIMARY + (255,))
 
 
-def gradient(size):
-    g = Image.new('RGBA', (size, size))
-    px = g.load()
-    for y in range(size):
-        t = y / (size - 1)
-        col = tuple(int(PRIMARY_TOP[i] + (PRIMARY_BOTTOM[i] - PRIMARY_TOP[i]) * t) for i in range(3)) + (255,)
-        for x in range(size):
-            px[x, y] = col
-    return g
+def place_logo(height=None, circle=None):
+    """הלוגו על ריבוע לבן. height = חלק מגובה התמונה; circle = קוטר העיגול שהלוגו חייב להיכנס בו."""
+    logo = Image.open(LOGO).convert('RGB')
+    w, h = logo.size
+    if height is not None:
+        k = SIZE * height / h
+        center = (w / 2, h / 2)
+    else:
+        center, radius = enclosing_circle(logo)
+        k = SIZE * circle / 2 / radius
+    img = Image.new('RGB', (SIZE, SIZE), (255, 255, 255))
+    logo = logo.resize((round(w * k), round(h * k)), Image.LANCZOS)
+    img.paste(logo, (round(SIZE / 2 - center[0] * k), round(SIZE / 2 - center[1] * k)))
+    return img
+
+
+def enclosing_circle(logo):
+    """העיגול הקטן ביותר (בקירוב) סביב כל מה שאינו לבן."""
+    mask = logo.convert('L').point(lambda v: 255 if v < 238 else 0)
+    px = mask.load()
+    pts = []
+    for y in range(mask.height):
+        row = [x for x in range(mask.width) if px[x, y]]
+        if row:
+            pts += [(row[0], y), (row[-1], y)]
+    cx, cy = mask.width / 2, mask.height / 2
+    for i in range(1, 3000):
+        fx, fy = max(pts, key=lambda p: math.hypot(p[0] - cx, p[1] - cy))
+        cx += (fx - cx) / (i + 1)
+        cy += (fy - cy) / (i + 1)
+    return (cx, cy), max(math.hypot(x - cx, y - cy) for x, y in pts)
 
 
 def main():
-    big = SIZE * SS
-    icon = gradient(big)
-    draw_mark(icon, 0.50, offset_y=0.01)
-    icon.resize((SIZE, SIZE), Image.LANCZOS).save('assets/icon.png')
+    icon = place_logo(height=0.80)
+    icon.save(os.path.join(ROOT, 'assets', 'icon.png'))
+    icon.save(os.path.join(ROOT, 'assets', 'splash-icon.png'))
+    icon.resize((512, 512), Image.LANCZOS).save(os.path.join(ROOT, 'store', 'graphics', 'icon-512.png'))
 
-    # אנדרואיד חותך את החזית לעיגול/צורה בתוך 66% האמצעיים - לכן קטן יותר.
-    fg = Image.new('RGBA', (big, big), (0, 0, 0, 0))
-    draw_mark(fg, 0.40, offset_y=0.008)
-    fg.resize((SIZE, SIZE), Image.LANCZOS).save('assets/adaptive-icon.png')
+    # אנדרואיד חותך לעיגול/צורה; רק עיגול של 61% מהרוחב (66 מתוך 108) מובטח שייראה.
+    place_logo(circle=0.61).save(os.path.join(ROOT, 'assets', 'adaptive-icon.png'))
 
     # אייקון התראה: מגן לבן עם וי שקוף (אנדרואיד משתמש רק בשקיפות).
     n = 256 * SS
@@ -93,7 +116,7 @@ def main():
             r, g, b, a = px[x, y]
             if a and (r, g, b) != (255, 255, 255):
                 px[x, y] = (0, 0, 0, 0)
-    note.resize((256, 256), Image.LANCZOS).save('assets/notification-icon.png')
+    note.resize((256, 256), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'notification-icon.png'))
 
 
 if __name__ == '__main__':

@@ -72,7 +72,7 @@
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#2F5BEA"
+        "backgroundColor": "#FFFFFF"
       }
     },
     "runtimeVersion": {
