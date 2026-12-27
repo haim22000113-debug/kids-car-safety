@@ -14,7 +14,7 @@ Little Shield עוזרת להורים לזכור לבדוק שכל הילדים 
 
 • שמות הילדים ושם ההורה - לצורך ברכות והודעות אישיות. נשמרים בטלפון בלבד.
 
-• איש קשר לחירום (שם ומספר טלפון) - כדי להתקשר אליו אם אין תגובה לאזהרות. נשמר בטלפון בלבד.
+• איש קשר לחירום (שם ומספר טלפון), ואיש קשר שני אם בחרתם - כדי להתקשר אליהם אם אין תגובה לאזהרות. נשמר בטלפון בלבד.
 
 • מיקום - כדי לזהות מתי נסיעה מתחילה ומתי הרכב עוצר. נבדק בטלפון בלבד, נשמרות רק הדגימות האחרונות בזיכרון, ואינו נשמר ביומנים.
 
@@ -70,7 +70,7 @@ What is stored
 
 • Children's names and the parent's name, for personal messages. On the phone only.
 
-• An emergency contact (name and phone number), to call if warnings get no response. On the phone only.
+• An emergency contact (name and phone number), and a second one if you choose, to call if warnings get no response. On the phone only.
 
 • Location, to detect when a drive starts and when the car stops. Processed on the phone only, never written to logs.
 

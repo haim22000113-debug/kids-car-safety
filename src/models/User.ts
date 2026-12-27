@@ -67,6 +67,8 @@ export interface User {
   name: string;
   children: Child[];
   emergencyContact?: EmergencyContact;
+  /** רשות. מקבל שיחה רק אם גם אחרי השיחה לראשון ההורה לא אישר "ראיתי". */
+  secondContact?: EmergencyContact;
   settings: UserSettings;
   onboardingCompleted: boolean;
 }

@@ -30,6 +30,7 @@ interface VehicleDetectionNativeModule extends NativeModule {
     urgentDelayMs: number,
     ackWindowMs: number
   ): void;
+  setSecondContact(name: string, phone: string): void;
   scheduleEscalation(callAtMs: number): void;
   cancelEscalation(): void;
   consumeConfirmation(): number;
@@ -220,6 +221,11 @@ export function configureEscalation(
     () => native!.configureEscalation(name, phone, deadlineMs, countdownMs, urgentDelayMs, ackWindowMs),
     undefined
   );
+}
+
+/** איש הקשר השני (רשות): מקבל שיחה אם גם אחרי הראשונה אין "ראיתי". ריק = אין. */
+export function setSecondContact(name: string, phone: string): void {
+  safe(() => native!.setSecondContact(name, phone), undefined);
 }
 
 /**

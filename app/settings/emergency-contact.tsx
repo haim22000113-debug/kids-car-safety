@@ -9,6 +9,7 @@ import { ScreenIntro } from '../../src/components/ScreenIntro';
 import { TEXT_START } from '../../src/i18n/rtl';
 import { AUTO_CALL_SUPPORTED } from '../../src/content/autoCall';
 import { UserStorage } from '../../src/storage';
+import { isSamePhone } from '../../src/models';
 import { trackEvent } from '../../src/analytics/analyticsService';
 import { AnalyticsEvent } from '../../src/analytics/events';
 import { syncNativeConfig } from '../../src/services/protectionService';
@@ -17,13 +18,17 @@ import { t } from '../../src/i18n';
 
 // Emergency Contact (סעיף 15) - נגיש גם מ-Onboarding וגם מ-Settings.
 export default function EmergencyContact() {
-  const params = useLocalSearchParams<{ fromOnboarding?: string }>();
+  const params = useLocalSearchParams<{ fromOnboarding?: string; which?: string }>();
   const fromOnboarding = params.fromOnboarding === '1';
+  /** אותו מסך לאיש הקשר השני (מההגדרות בלבד). */
+  const isSecond = params.which === 'second';
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** יש כבר איש קשר שני שמור - מציגים "הסר". */
+  const [canRemove, setCanRemove] = useState(false);
   /** אחרי שמירה: מציעים לשלוח לאיש הקשר הסבר מה פירוש שיחה מהאפליקציה. */
   const [briefing, setBriefing] = useState<string | null>(null);
 
@@ -31,12 +36,14 @@ export default function EmergencyContact() {
     // כשמגיעים מ-Settings (לא מ-Onboarding) - טוענים איש קשר קיים אם יש.
     if (fromOnboarding) return;
     UserStorage.getUser().then((user) => {
-      if (user?.emergencyContact) {
-        setName(user.emergencyContact.name);
-        setPhone(user.emergencyContact.phone);
+      const existing = isSecond ? user?.secondContact : user?.emergencyContact;
+      if (existing) {
+        setName(existing.name);
+        setPhone(existing.phone);
+        setCanRemove(isSecond);
       }
     });
-  }, [fromOnboarding]);
+  }, [fromOnboarding, isSecond]);
 
   const onSave = async () => {
     const trimmedName = name.trim();
@@ -50,8 +57,17 @@ export default function EmergencyContact() {
       return;
     }
 
+    if (isSecond) {
+      const current = await UserStorage.getUser();
+      if (current?.emergencyContact && isSamePhone(current.emergencyContact.phone, trimmedPhone)) {
+        setError(t('זה אותו מספר כמו של איש הקשר הראשון'));
+        return;
+      }
+    }
+
     setSaving(true);
-    await UserStorage.updateUser({ emergencyContact: { name: trimmedName, phone: trimmedPhone } });
+    const contact = { name: trimmedName, phone: trimmedPhone };
+    await UserStorage.updateUser(isSecond ? { secondContact: contact } : { emergencyContact: contact });
     trackEvent(AnalyticsEvent.EMERGENCY_CONTACT_ADDED);
     // בלי זה הצד הנייטיב היה מתקשר למספר הישן, או לאף אחד.
     await syncNativeConfig();
@@ -117,6 +133,13 @@ export default function EmergencyContact() {
     );
   }
 
+  const onRemove = async () => {
+    await UserStorage.updateUser({ secondContact: undefined });
+    // בלי זה הצד הנייטיב היה ממשיך להתקשר אליו.
+    await syncNativeConfig();
+    router.back();
+  };
+
   const onSkip = () => {
     toPermissions();
   };
@@ -131,16 +154,21 @@ export default function EmergencyContact() {
           {fromOnboarding ? (
             <Button title={t('דלג לבינתיים')} variant="ghost" onPress={onSkip} style={styles.skipButton} />
           ) : null}
+          {canRemove ? (
+            <Button title={t('הסר איש קשר שני')} variant="ghost" onPress={onRemove} style={styles.skipButton} />
+          ) : null}
         </>
       }
     >
       <ScreenIntro
         icon="call"
-        title={t('איש קשר לחירום')}
+        title={isSecond ? t('איש קשר שני') : t('איש קשר לחירום')}
         subtitle={
-          AUTO_CALL_SUPPORTED
-            ? t('אם לא תאשר שראית את ההתראות תוך ארבע דקות, נתקשר לאדם הזה.')
-            : t('בזמן אזהרה, לחיצה אחת תתקשר לאדם הזה. באייפון האפליקציה לא יכולה להתקשר בעצמה.')
+          isSecond
+            ? t('רשות. אם גם אחרי השיחה לאיש הקשר הראשון לא תאשר, נתקשר גם לאדם הזה.')
+            : AUTO_CALL_SUPPORTED
+              ? t('אם לא תאשר שראית את ההתראות תוך ארבע דקות, נתקשר לאדם הזה.')
+              : t('בזמן אזהרה, לחיצה אחת תתקשר לאדם הזה. באייפון האפליקציה לא יכולה להתקשר בעצמה.')
         }
         step={fromOnboarding ? 3 : undefined}
         steps={fromOnboarding ? 4 : undefined}

@@ -24,8 +24,8 @@ import android.os.Vibrator
  * ההתראה אלא מכאן, ב-MediaPlayer על ערוץ האזעקות (USAGE_ALARM), בשירות חזית.
  * הורדת הווילון, פתיחת הנעילה והחלקת ההתראה לא נוגעות בו.
  *
- * עוצר רק: "ראיתי" (EscalationScheduler.acknowledge), שיחה שיצאה (placeCall),
- * או תקרת זמן. אם השירות לא הצליח לעלות, EscalationScheduler נופל לשיטה הקודמת
+ * עוצר רק: "ראיתי" (EscalationScheduler.acknowledge), בזמן שיחה שיצאה (placeCall),
+ * או תקרת זמן. אחרי השיחה, בלי "ראיתי", הוא חוזר (startFollowUp). אם השירות לא הצליח לעלות, EscalationScheduler נופל לשיטה הקודמת
  * (התראה עם צליל שחוזרת כל 30 שניות).
  */
 class AlarmService : Service() {
@@ -46,11 +46,24 @@ class AlarmService : Service() {
     private const val MAX_RUN_MS = 8 * 60_000L
 
     private const val EXTRA_TEST = "test"
+    private const val EXTRA_FOLLOW_UP = "followUp"
+    private const val IN_CALL_POLL_MS = 2_000L
     private const val ACTION_STOP_TEST = "com.kidscarsafety.vehicledetection.ALARM_STOP_TEST"
     private const val RC_STOP_TEST = 110
 
     /** false אם אנדרואיד סירב להפעיל את השירות - ואז נופלים לשיטת ההתראות. */
     fun start(context: Context): Boolean = launch(context, Intent(context, AlarmService::class.java))
+
+    /**
+     * האזעקה שאחרי השיחה, עד תקרת הזמן שנשארה. ההבדל: אם ההורה עונה לאיש הקשר
+     * שחוזר אליו, הצליל נעצר בזמן השיחה וחוזר אחריה - אי אפשר לדבר מעל סירנה.
+     */
+    fun startFollowUp(context: Context, maxRunMs: Long): Boolean {
+      val intent = Intent(context, AlarmService::class.java)
+        .putExtra(EXTRA_FOLLOW_UP, true)
+        .putExtra("durationMs", maxOf(1_000L, maxRunMs))
+      return launch(context, intent)
+    }
 
     /**
      * "בדוק את ההגנה": אותו צליל, באותה דרך, כדי שההורה ישמע ויראה בדיוק מה
@@ -147,10 +160,37 @@ class AlarmService : Service() {
     } else {
       testing = false
       running = true
-      handler.postDelayed({ stopSelf() }, MAX_RUN_MS)
+      val isFollowUp = intent?.getBooleanExtra(EXTRA_FOLLOW_UP, false) == true
+      val maxRunMs = if (isFollowUp) intent?.getLongExtra("durationMs", MAX_RUN_MS) ?: MAX_RUN_MS else MAX_RUN_MS
+      handler.postDelayed({ stopSelf() }, maxRunMs)
+      if (isFollowUp) watchForCall()
     }
     if (!alreadyPlaying) startSound()
     return START_NOT_STICKY
+  }
+
+  /**
+   * משתיק בזמן שיחה, ומחזיר את הצליל כשהיא נגמרת. רק שיחה שהתחילה אחרי שהאזעקה
+   * חזרה: שיחה שכבר הייתה פתוחה (תא קולי שמקליט שקט) לא משתיקה כלום.
+   */
+  private fun watchForCall() {
+    var sawIdle = false
+    var paused = false
+    val check = object : Runnable {
+      override fun run() {
+        val inCall = EscalationScheduler.isInCall(this@AlarmService)
+        if (!inCall) sawIdle = true
+        if (inCall && sawIdle && !paused) {
+          paused = true
+          stopSound()
+        } else if (!inCall && paused) {
+          paused = false
+          startSound()
+        }
+        handler.postDelayed(this, IN_CALL_POLL_MS)
+      }
+    }
+    handler.postDelayed(check, IN_CALL_POLL_MS)
   }
 
   private fun startSound() {
@@ -191,8 +231,7 @@ class AlarmService : Service() {
     }
   }
 
-  override fun onDestroy() {
-    handler.removeCallbacksAndMessages(null)
+  private fun stopSound() {
     try {
       player?.stop()
       player?.release()
@@ -205,6 +244,11 @@ class AlarmService : Service() {
     } catch (e: Exception) {
       // לא קריטי.
     }
+  }
+
+  override fun onDestroy() {
+    handler.removeCallbacksAndMessages(null)
+    stopSound()
     running = false
     testing = false
     super.onDestroy()

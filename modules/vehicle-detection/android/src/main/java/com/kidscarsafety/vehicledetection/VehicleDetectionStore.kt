@@ -110,6 +110,11 @@ object VehicleDetectionStore {
 
   private const val KEY_CONTACT_NAME = "contact_name"
   private const val KEY_CONTACT_PHONE = "contact_phone"
+  private const val KEY_SECOND_CONTACT_NAME = "second_contact_name"
+  private const val KEY_SECOND_CONTACT_PHONE = "second_contact_phone"
+  private const val KEY_CALL_PLACED_AT = "call_placed_at"
+  private const val KEY_CALLS_PLACED = "calls_placed"
+  private const val KEY_SECOND_CALL_WAITED = "second_call_waited"
   private const val KEY_CALL_DEADLINE_MS = "call_deadline_ms"
   private const val KEY_COUNTDOWN_MS = "countdown_ms"
   private const val KEY_URGENT_DELAY_MS = "urgent_delay_ms"
@@ -133,7 +138,10 @@ object VehicleDetectionStore {
   const val ESC_SCHEDULED = "SCHEDULED"
   const val ESC_COUNTDOWN = "COUNTDOWN"
   const val ESC_CANCELLED = "CANCELLED"
+  /** שיחה יצאה, וממתינים שתסתיים. אחריה - ESC_FOLLOW_UP. */
   const val ESC_CALLED = "CALLED"
+  /** אחרי השיחה, ועדיין בלי "ראיתי": האזעקה חזרה. ראה EscalationScheduler.followUp. */
+  const val ESC_FOLLOW_UP = "FOLLOW_UP"
   /** הסתיים בלי שיחה כי אין איש קשר - הוצגה רק אזעקה. */
   const val ESC_ALERTED = "ALERTED"
 
@@ -153,6 +161,35 @@ object VehicleDetectionStore {
 
   fun getContactName(context: Context): String = prefs(context).getString(KEY_CONTACT_NAME, "") ?: ""
   fun getContactPhone(context: Context): String = prefs(context).getString(KEY_CONTACT_PHONE, "") ?: ""
+
+  /** איש הקשר השני (רשות). ריק = אין. */
+  fun setSecondContact(context: Context, name: String, phone: String) {
+    prefs(context).edit()
+      .putString(KEY_SECOND_CONTACT_NAME, name)
+      .putString(KEY_SECOND_CONTACT_PHONE, phone)
+      .apply()
+  }
+  fun getSecondContactName(context: Context): String = prefs(context).getString(KEY_SECOND_CONTACT_NAME, "") ?: ""
+  fun getSecondContactPhone(context: Context): String = prefs(context).getString(KEY_SECOND_CONTACT_PHONE, "") ?: ""
+
+  /** מתי יצאה השיחה האחרונה באירוע הנוכחי. */
+  fun setCallPlacedAt(context: Context, at: Long) {
+    prefs(context).edit().putLong(KEY_CALL_PLACED_AT, at).commit()
+  }
+  fun getCallPlacedAt(context: Context): Long = prefs(context).getLong(KEY_CALL_PLACED_AT, 0L)
+
+  /** כמה שיחות יצאו באירוע הנוכחי: 0, 1 (איש הקשר), 2 (גם השני). */
+  fun setCallsPlaced(context: Context, n: Int) {
+    prefs(context).edit().putInt(KEY_CALLS_PLACED, n).commit()
+  }
+  fun getCallsPlaced(context: Context): Int = prefs(context).getInt(KEY_CALLS_PLACED, 0)
+
+  /** השיחה לאיש הקשר השני נדחתה כי הטלפון היה באמצע שיחה. ראה callSecondContact. */
+  fun setSecondCallWaited(context: Context, waited: Boolean) {
+    prefs(context).edit().putBoolean(KEY_SECOND_CALL_WAITED, waited).commit()
+  }
+  fun didSecondCallWait(context: Context): Boolean = prefs(context).getBoolean(KEY_SECOND_CALL_WAITED, false)
+
   fun getCallDeadlineMs(context: Context): Long = prefs(context).getLong(KEY_CALL_DEADLINE_MS, 240_000L)
   fun getCountdownMs(context: Context): Long = prefs(context).getLong(KEY_COUNTDOWN_MS, 60_000L)
   /** כמה זמן מהיציאה מהרכב עד האזעקה. ברירת המחדל זהה ל-config.ts. */

@@ -399,6 +399,27 @@ export default function Settings() {
             variant="secondary"
             onPress={() => router.push('/settings/emergency-contact')}
           />
+          {/* רק כשיש ראשון, ורק באנדרואיד: באייפון אין שיחה אוטומטית. */}
+          {AUTO_CALL_SUPPORTED && user.emergencyContact ? (
+            <View style={styles.secondContact}>
+              {user.secondContact ? (
+                <View style={styles.contactRow}>
+                  <View style={styles.contactAvatar}>
+                    <Icon name="people" size={22} color={theme.colors.primary} />
+                  </View>
+                  <View style={styles.switchTextWrap}>
+                    <Text style={styles.switchLabel}>{user.secondContact.name}</Text>
+                    <Text style={styles.switchHint}>{user.secondContact.phone}</Text>
+                  </View>
+                </View>
+              ) : null}
+              <Button
+                title={user.secondContact ? t('ערוך איש קשר שני') : t('הוסף איש קשר שני')}
+                variant={user.secondContact ? 'secondary' : 'ghost'}
+                onPress={() => router.push({ pathname: '/settings/emergency-contact', params: { which: 'second' } })}
+              />
+            </View>
+          ) : null}
         </Card>
 
         <Card title={t('השם שלך')} icon="person-circle-outline">
@@ -690,6 +711,9 @@ const styles = StyleSheet.create({
   },
   testFix: { fontSize: theme.typography.body, fontFamily: theme.fonts.semibold, color: theme.colors.primary },
   rows: { marginTop: theme.spacing.md, borderTopWidth: 1, borderTopColor: theme.colors.border },
+  secondContact: {
+    marginTop: theme.spacing.md,
+  },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, marginBottom: theme.spacing.md },
   contactAvatar: {
     width: 48,

@@ -17,6 +17,8 @@ class EscalationReceiver : BroadcastReceiver() {
       EscalationScheduler.ACTION_REPEAT -> EscalationScheduler.repeatAlarm(context)
       EscalationScheduler.ACTION_COUNTDOWN -> EscalationScheduler.startCountdown(context)
       EscalationScheduler.ACTION_CALL -> EscalationScheduler.placeCall(context, null)
+      EscalationScheduler.ACTION_FOLLOW_UP -> EscalationScheduler.followUp(context)
+      EscalationScheduler.ACTION_SECOND_CALL -> EscalationScheduler.callSecondContact(context)
       EscalationScheduler.ACTION_ACKNOWLEDGE -> EscalationScheduler.acknowledge(context, true)
     }
   }

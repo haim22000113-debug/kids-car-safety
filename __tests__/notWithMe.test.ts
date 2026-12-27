@@ -25,6 +25,7 @@ jest.mock('../modules/vehicle-detection', () => ({
   getLastAckAt: () => 0,
   cancelEscalation: () => mockCancelEscalation(),
   configureEscalation: jest.fn(),
+  setSecondContact: jest.fn(),
   setLowBatteryPercent: jest.fn(),
   scheduleEscalation: (at: number) => mockScheduleEscalation(at),
   setSuppression: (until: number, once: boolean) => mockSetSuppression(until, once),

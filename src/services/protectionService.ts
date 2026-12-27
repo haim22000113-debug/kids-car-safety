@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { AutoTripSnapshot, TripState } from '../models/TripState';
-import { ChildrenNotWithMeState, Trip, isAutoProtectionEnabled } from '../models';
+import { ChildrenNotWithMeState, Trip, isAutoProtectionEnabled, isSamePhone } from '../models';
 import { TripStorage, TripStateStorage, UserStorage } from '../storage';
 import { config } from '../config';
 import * as tripStateService from './tripStateService';
@@ -63,6 +63,11 @@ export async function syncNativeConfig(): Promise<void> {
     URGENT_ALARM_DELAY_MS,
     config.ACK_COVERS_TRIP_MINUTES * 60_000
   );
+  // רק לצד הראשון: בלי איש קשר ראשון אין שיחה, ואותו מספר פעמיים לא עוזר.
+  const second = user.secondContact;
+  const useSecond =
+    !!second && !!user.emergencyContact?.phone && !isSamePhone(second.phone, user.emergencyContact.phone);
+  vehicleDetection.setSecondContact(useSecond ? second.name : '', useSecond ? second.phone : '');
   vehicleDetection.setLowBatteryPercent(config.LOW_BATTERY_WARNING_PERCENT);
 
   let notWithMe = user.settings.childrenNotWithMe;

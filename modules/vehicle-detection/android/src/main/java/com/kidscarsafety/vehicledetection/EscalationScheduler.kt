@@ -38,6 +38,8 @@ import androidx.core.content.ContextCompat
  *   2. postUrgent     - האזעקה: צליל 12 שניות בעוצמת שעון מעורר
  *   3. startCountdown - התראה על כל המסך עם ספירה לאחור + מעורר לרגע השיחה
  *   4. placeCall      - השיחה יוצאת, אלא אם בינתיים נלחץ "ראיתי"
+ *   5. followUp       - השיחה הסתיימה ועדיין אין "ראיתי": האזעקה חוזרת
+ *   6. callSecondContact - חצי דקה אחר כך, שיחה לאיש הקשר השני (אם הוגדר), ושוב 5
  *
  * יש שני מסלולים שמגיעים לשיחה, בכוונה: מסך הספירה (כשהוא מוצג) ומעורר
  * השיחה (תמיד). אם אנדרואיד לא הציג את המסך המלא - למשל כי ההורה באמצע
@@ -50,6 +52,8 @@ object EscalationScheduler {
   const val ACTION_ACKNOWLEDGE = "com.kidscarsafety.vehicledetection.ESCALATION_ACKNOWLEDGE"
   const val ACTION_URGENT = "com.kidscarsafety.vehicledetection.ESCALATION_URGENT"
   const val ACTION_REPEAT = "com.kidscarsafety.vehicledetection.ESCALATION_REPEAT"
+  const val ACTION_FOLLOW_UP = "com.kidscarsafety.vehicledetection.ESCALATION_FOLLOW_UP"
+  const val ACTION_SECOND_CALL = "com.kidscarsafety.vehicledetection.ESCALATION_SECOND_CALL"
 
   const val NOTIFICATION_ID = 4712
   private const val TEST_NOTIFICATION_ID = 4714
@@ -64,6 +68,15 @@ object EscalationScheduler {
   private const val RC_URGENT = 106
   private const val RC_TAP_ACK = 108
   private const val RC_REPEAT = 109
+  private const val RC_FOLLOW_UP = 111
+  private const val RC_SECOND_CALL = 112
+  /** בדיקה ראשונה אם השיחה הסתיימה. צלצול בלי מענה נמשך בערך חצי דקה. */
+  private const val FOLLOW_UP_FIRST_CHECK_MS = 45_000L
+  private const val CALL_POLL_MS = 15_000L
+  /** שיחה שעדיין פתוחה אחרי כל כך הרבה זמן (תא קולי) לא מעכבת יותר את האזעקה. */
+  private const val FOLLOW_UP_MAX_WAIT_MS = 2 * 60_000L
+  /** מחזרת האזעקה ועד השיחה לאיש הקשר השני: הזדמנות ללחוץ "ראיתי". */
+  private const val SECOND_CALL_DELAY_MS = 30_000L
   /** 12 שניות צליל ועוד 18 שקט. ראה repeatAlarm. */
   private const val REPEAT_INTERVAL_MS = 30_000L
   /** בלי "ראיתי" ובלי שיחה (אין קליטה, אין איש קשר) - לא מצלצלים לנצח. הבעלים, 26.11: 5 דקות, לא 15 - הורה עסוק עם הילדים. */
@@ -156,6 +169,11 @@ object EscalationScheduler {
     VehicleDetectionStore.setEscalationState(context, VehicleDetectionStore.ESC_SCHEDULED)
     VehicleDetectionStore.setLastAlertAt(context, exitAtForAck)
     VehicleDetectionStore.setCallRetries(context, 0)
+    // אירוע חדש: המשך של אירוע קודם (אזעקה חוזרת, שיחה שנייה) כבר לא רלוונטי.
+    cancelAlarm(context, broadcast(context, ACTION_FOLLOW_UP, RC_FOLLOW_UP))
+    cancelAlarm(context, broadcast(context, ACTION_SECOND_CALL, RC_SECOND_CALL))
+    VehicleDetectionStore.setCallsPlaced(context, 0)
+    VehicleDetectionStore.setSecondCallWaited(context, false)
 
     val countdownAt = maxOf(now + 1_000L, callAt - VehicleDetectionStore.getCountdownMs(context))
     setAlarm(context, countdownAt, broadcast(context, ACTION_COUNTDOWN, RC_COUNTDOWN))
@@ -238,7 +256,9 @@ object EscalationScheduler {
     val name = NativeTexts.contactName(context)
     val hasContact = VehicleDetectionStore.getContactPhone(context).isNotBlank()
     // אותו ניסוח כמו בשרשרת של ה-JavaScript. אף פעם לא "שכחת ילד ברכב".
-    val body = if (hasContact) {
+    val body = if (VehicleDetectionStore.getEscalationState(context) == VehicleDetectionStore.ESC_FOLLOW_UP) {
+      followUpBody(context)
+    } else if (hasContact) {
       NativeTexts.get(context, "urgent_body_contact", "name" to name)
     } else {
       NativeTexts.get(context, "check_children")
@@ -274,6 +294,10 @@ object EscalationScheduler {
    */
   fun repeatAlarm(context: Context) {
     val now = System.currentTimeMillis()
+    if (VehicleDetectionStore.getEscalationState(context) == VehicleDetectionStore.ESC_FOLLOW_UP) {
+      repeatFollowUp(context, now)
+      return
+    }
     // צליל רציף כבר מתנגן (שירות או גיבוי) - אין צורך לפרסם מחדש (וזה היה מנגן פעמיים).
     if (AlarmService.soundActive) {
       scheduleRepeat(context)
@@ -309,15 +333,15 @@ object EscalationScheduler {
     AlarmService.stop(context)
     cancelAlarm(context, broadcast(context, ACTION_COUNTDOWN, RC_COUNTDOWN))
     cancelAlarm(context, broadcast(context, ACTION_CALL, RC_CALL))
+    cancelAlarm(context, broadcast(context, ACTION_FOLLOW_UP, RC_FOLLOW_UP))
+    cancelAlarm(context, broadcast(context, ACTION_SECOND_CALL, RC_SECOND_CALL))
     val nm = NotificationManagerCompat.from(context)
     nm.cancel(NOTIFICATION_ID)
     nm.cancel(VehicleTransitionReceiver.NOTIFICATION_ID)
     restoreAlarmVolume(context)
 
-    val state = VehicleDetectionStore.getEscalationState(context)
-    if (state != VehicleDetectionStore.ESC_CALLED) {
-      VehicleDetectionStore.setEscalationState(context, VehicleDetectionStore.ESC_CANCELLED)
-    }
+    // גם אחרי שהשיחה כבר יצאה: "ראיתי" עוצר את האזעקה החוזרת ואת השיחה השנייה.
+    VehicleDetectionStore.setEscalationState(context, VehicleDetectionStore.ESC_CANCELLED)
     // גם כשהאישור הגיע מתוך האפליקציה (fromUser=false): ההורה טיפל.
     VehicleDetectionStore.setLastAckAt(context, System.currentTimeMillis())
     if (fromUser) {
@@ -356,8 +380,11 @@ object EscalationScheduler {
   /**
    * שלב 3: השיחה. activity לא null כשקוראים מתוך מסך הספירה - אז אפשר
    * גם לפתוח את מסך החיוג אם אין הרשאה, כי האפליקציה בחזית.
+   *
+   * byParent: ההורה עצמו לחץ "התקשר עכשיו". הוא ליד הטלפון וראה - ולכן בלי
+   * אזעקה חוזרת ובלי שיחה לאדם נוסף אחרי השיחה הזו.
    */
-  fun placeCall(context: Context, activity: Activity?) {
+  fun placeCall(context: Context, activity: Activity?, byParent: Boolean = false) {
     if (VehicleDetectionStore.getEscalationState(context) != VehicleDetectionStore.ESC_COUNTDOWN) return
 
     // אין קליטה (או אין סים, או מצב טיסה): שיחה עכשיו פשוט לא תצא, בשקט.
@@ -376,14 +403,32 @@ object EscalationScheduler {
       }
       VehicleDetectionStore.appendHistory(context, "CALL_GAVE_UP")
     }
+    cancelAlarm(context, broadcast(context, ACTION_CALL, RC_CALL))
+    dial(
+      context, activity, callNumber = 1,
+      phone = VehicleDetectionStore.getContactPhone(context), name = NativeTexts.contactName(context),
+      withFollowUp = !byParent
+    )
+  }
+
+  /** החיוג עצמו, לאיש הקשר הראשון או השני, ותזמון ההמשך שאחריו (followUp). */
+  private fun dial(
+    context: Context, activity: Activity?, callNumber: Int, phone: String, name: String, withFollowUp: Boolean = true
+  ) {
     // מסמנים לפני החיוג, כדי שהמסלול השני (מסך/מעורר) לא יחייג שוב.
+    val now = System.currentTimeMillis()
     VehicleDetectionStore.setEscalationState(context, VehicleDetectionStore.ESC_CALLED)
+    VehicleDetectionStore.setCallsPlaced(context, callNumber)
+    VehicleDetectionStore.setCallPlacedAt(context, now)
+    // שהצליל לא יתערבב בשיחה. הוא חוזר ב-followUp.
     AlarmService.stop(context)
     restoreAlarmVolume(context)
-    cancelAlarm(context, broadcast(context, ACTION_CALL, RC_CALL))
     NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+    // לפני החיוג ולא אחריו: גם אם החיוג נכשל או קורס, האזעקה חוזרת.
+    if (withFollowUp) {
+      setAlarm(context, now + FOLLOW_UP_FIRST_CHECK_MS, broadcast(context, ACTION_FOLLOW_UP, RC_FOLLOW_UP))
+    }
 
-    val phone = VehicleDetectionStore.getContactPhone(context)
     val uri = Uri.fromParts("tel", phone, null)
     val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) ==
       PackageManager.PERMISSION_GRANTED
@@ -394,7 +439,7 @@ object EscalationScheduler {
         // האפליקציה, ולכן אמור לעבוד גם כשהאפליקציה ברקע והמסך נעול.
         val telecom = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
         telecom.placeCall(uri, Bundle())
-        VehicleDetectionStore.appendHistory(context, "CALL_PLACED")
+        VehicleDetectionStore.appendHistory(context, if (callNumber == 2) "CALL_PLACED_SECOND" else "CALL_PLACED")
         return
       } catch (e: Exception) {
         VehicleDetectionStore.appendHistory(context, "CALL_FAILED", e.javaClass.simpleName)
@@ -412,7 +457,135 @@ object EscalationScheduler {
         // ממשיכים להתראה.
       }
     }
-    postDialFallback(context)
+    postDialFallback(context, phone, name)
+  }
+
+  // ---------- אחרי השיחה ----------
+  //
+  // בדיקת קוד (27.12): השיחה הייתה סוף השרשרת. האזעקה נעצרה ברגע שהחיוג יצא,
+  // ואם איש הקשר לא ענה - לא קרה יותר כלום, בלי שאף אחד יודע. עכשיו, כל עוד לא
+  // נלחץ "ראיתי": השיחה נגמרת, האזעקה חוזרת, ואם הוגדר איש קשר שני - גם אליו.
+  // אי אפשר לדעת אם ענו (צריך הרשאה לקרוא את מצב הטלפון), ולכן "ראיתי" הוא
+  // הדבר היחיד שעוצר. התקרה היא זו שהבעלים קבע: 5 דקות אחרי השיחה האחרונה.
+
+  /** שיחה פעילה או חיוג, לפי מצב השמע. לא דורש הרשאה. בספק - false, והאזעקה חוזרת. */
+  fun isInCall(context: Context): Boolean {
+    return try {
+      val mode = (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).mode
+      mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
+    } catch (e: Exception) {
+      false
+    }
+  }
+
+  /** גם צלצול נכנס: אולי איש הקשר חוזר להורה, ואסור לחייג למישהו אחר מעליו. */
+  private fun isPhoneBusy(context: Context): Boolean {
+    return try {
+      (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).mode != AudioManager.MODE_NORMAL
+    } catch (e: Exception) {
+      false
+    }
+  }
+
+  private fun hasSecondContact(context: Context): Boolean {
+    val second = VehicleDetectionStore.getSecondContactPhone(context)
+    return second.isNotBlank() && second != VehicleDetectionStore.getContactPhone(context)
+  }
+
+  private fun secondContactName(context: Context): String =
+    VehicleDetectionStore.getSecondContactName(context).ifBlank { NativeTexts.get(context, "contact_fallback") }
+
+  private fun followUpEndsAt(context: Context): Long =
+    VehicleDetectionStore.getCallPlacedAt(context) + REPEAT_MAX_AFTER_CALL_MS
+
+  /** שלב 5: השיחה הסתיימה (או נמשכת מדי, כמו תא קולי) ואין "ראיתי" - האזעקה חוזרת. */
+  fun followUp(context: Context) {
+    if (VehicleDetectionStore.getEscalationState(context) != VehicleDetectionStore.ESC_CALLED) return
+    val now = System.currentTimeMillis()
+    val waited = now - VehicleDetectionStore.getCallPlacedAt(context)
+    if (isInCall(context) && waited in 0 until FOLLOW_UP_MAX_WAIT_MS) {
+      setAlarm(context, now + CALL_POLL_MS, broadcast(context, ACTION_FOLLOW_UP, RC_FOLLOW_UP))
+      return
+    }
+
+    VehicleDetectionStore.setEscalationState(context, VehicleDetectionStore.ESC_FOLLOW_UP)
+    VehicleDetectionStore.appendHistory(context, "ESC_FOLLOW_UP")
+    if (VehicleDetectionStore.getCallsPlaced(context) < 2 && hasSecondContact(context)) {
+      setAlarm(context, now + SECOND_CALL_DELAY_MS, broadcast(context, ACTION_SECOND_CALL, RC_SECOND_CALL))
+    }
+    boostAlarmVolume(context)
+    if (!AlarmService.startFollowUp(context, followUpEndsAt(context) - now)) alarmServiceFailed(context)
+    scheduleRepeat(context)
+  }
+
+  /** כל 30 שניות אחרי השיחה: מוודא שהאזעקה עדיין נשמעת, ועוצר אותה בתקרת הזמן. */
+  private fun repeatFollowUp(context: Context, now: Long) {
+    if (now >= followUpEndsAt(context)) {
+      AlarmService.stop(context)
+      restoreAlarmVolume(context)
+      // ההתראה עצמה נשארת על המסך, בשקט, עד "ראיתי".
+      postUrgentNotification(context, silent = true)
+      VehicleDetectionStore.appendHistory(context, "ESC_FOLLOW_UP_END")
+      return
+    }
+    // השירות עוצר לבד בזמן שיחה. הגיבוי לא יודע לעשות את זה, ולכן כאן.
+    if (!AlarmService.running) {
+      if (isInCall(context)) {
+        FallbackAlarmSound.stop()
+      } else {
+        postUrgentNotification(context, silent = FallbackAlarmSound.start(context))
+      }
+    }
+    scheduleRepeat(context)
+  }
+
+  /** שלב 6: שיחה לאיש הקשר השני, אם הוגדר ועדיין אין "ראיתי". */
+  fun callSecondContact(context: Context) {
+    if (VehicleDetectionStore.getEscalationState(context) != VehicleDetectionStore.ESC_FOLLOW_UP) return
+    if (VehicleDetectionStore.getCallsPlaced(context) >= 2 || !hasSecondContact(context)) return
+
+    val now = System.currentTimeMillis()
+    val again = broadcast(context, ACTION_SECOND_CALL, RC_SECOND_CALL)
+    if (now >= followUpEndsAt(context)) {
+      VehicleDetectionStore.appendHistory(context, "SECOND_CALL_SKIPPED")
+      return
+    }
+    if (isPhoneBusy(context)) {
+      VehicleDetectionStore.setSecondCallWaited(context, true)
+      setAlarm(context, now + CALL_POLL_MS, again)
+      return
+    }
+    // הטלפון היה בשיחה ועכשיו התפנה: אולי ההורה דיבר עם איש הקשר הראשון.
+    // נותנים לו שוב את מלוא הזמן ללחוץ "ראיתי" לפני שמטרידים אדם נוסף.
+    if (VehicleDetectionStore.didSecondCallWait(context)) {
+      VehicleDetectionStore.setSecondCallWaited(context, false)
+      setAlarm(context, now + SECOND_CALL_DELAY_MS, again)
+      return
+    }
+    if (!hasCellService(context)) {
+      VehicleDetectionStore.appendHistory(context, "CALL_NO_SIGNAL")
+      setAlarm(context, now + CALL_RETRY_INTERVAL_MS, again)
+      return
+    }
+    dial(
+      context, null, callNumber = 2,
+      phone = VehicleDetectionStore.getSecondContactPhone(context), name = secondContactName(context)
+    )
+  }
+
+  /** "ניסינו להתקשר" ולא "התקשרנו": בלי הרשאת חיוג השיחה לא באמת יצאה. */
+  private fun followUpBody(context: Context): String {
+    val first = NativeTexts.contactName(context)
+    val calledBoth = VehicleDetectionStore.getCallsPlaced(context) >= 2
+    // אחרי תקרת הזמן כבר לא תצא שיחה שנייה - ולכן גם לא מבטיחים אותה.
+    val secondStillComing = !calledBoth && System.currentTimeMillis() < followUpEndsAt(context)
+    return if (!hasSecondContact(context) || (!calledBoth && !secondStillComing)) {
+      NativeTexts.get(context, "follow_up_body", "name" to first)
+    } else if (secondStillComing) {
+      NativeTexts.get(context, "follow_up_body_next", "name" to first, "second" to secondContactName(context))
+    } else {
+      NativeTexts.get(context, "follow_up_body_both", "name" to first, "second" to secondContactName(context))
+    }
   }
 
   /**
@@ -637,10 +810,8 @@ object EscalationScheduler {
     post(context, builder)
   }
 
-  private fun postDialFallback(context: Context) {
+  private fun postDialFallback(context: Context, phone: String, name: String) {
     ensureChannel(context)
-    val name = NativeTexts.contactName(context)
-    val phone = VehicleDetectionStore.getContactPhone(context)
     val dialPi = PendingIntent.getActivity(
       context, RC_ACTIVITY + 1, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)),
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

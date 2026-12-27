@@ -159,7 +159,7 @@ class CountdownActivity : Activity() {
     callNow.setOnClickListener {
       timer?.cancel()
       stopAlarm()
-      EscalationScheduler.placeCall(this, this)
+      EscalationScheduler.placeCall(this, this, byParent = true)
       finish()
     }
     root.addView(callNow)

@@ -61,8 +61,7 @@ export default function Warning() {
 
   const callContact = () => {
     if (!contact) return;
-    // לחיצה אחת = שיחה יוצאת. עדיין פעולה מפורשת של ההורה - האפליקציה
-    // לעולם לא מחייגת בעצמה. ראה callService.
+    // לחיצה אחת של ההורה = שיחה יוצאת. ראה callService.
     void callEmergencyContact(contact.phone);
   };
 

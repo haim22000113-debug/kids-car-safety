@@ -144,6 +144,11 @@ class VehicleDetectionModule : Module() {
       )
     }
 
+    /** איש הקשר השני (רשות). פונקציה נפרדת ולא עוד שני פרמטרים למעלה. ריק = אין. */
+    Function("setSecondContact") { name: String, phone: String ->
+      VehicleDetectionStore.setSecondContact(context, name, phone)
+    }
+
     Function("setLowBatteryPercent") { percent: Double ->
       VehicleDetectionStore.setLowBatteryPercent(context, percent.toInt())
     }

@@ -80,6 +80,24 @@ object NativeTexts {
       ru = "Нет подтверждения. Если вы не подтвердите, мы позвоним: {name}.",
       ar = "لم يصل أي تأكيد. إذا لم تؤكد، سنتصل بـ{name}.",
     ),
+    "follow_up_body" to tr(
+      he = "ניסינו להתקשר ל{name}, ועדיין לא אישרת. בדקת שכל הילדים יצאו מהרכב?",
+      en = "We tried to call {name}, and you still haven't confirmed. Did you check that all the children are out of the car?",
+      ru = "Мы пытались позвонить: {name}, но вы всё ещё не подтвердили. Вы проверили, что все дети вышли из машины?",
+      ar = "حاولنا الاتصال بـ{name}، ولم تؤكد بعد. هل تأكدت من أن جميع الأطفال خرجوا من السيارة؟",
+    ),
+    "follow_up_body_next" to tr(
+      he = "ניסינו להתקשר ל{name}. אם לא תאשר, נתקשר גם ל{second}.",
+      en = "We tried to call {name}. If you don't confirm, we'll also call {second}.",
+      ru = "Мы пытались позвонить: {name}. Если вы не подтвердите, мы позвоним ещё: {second}.",
+      ar = "حاولنا الاتصال بـ{name}. إذا لم تؤكد، سنتصل أيضًا بـ{second}.",
+    ),
+    "follow_up_body_both" to tr(
+      he = "ניסינו להתקשר ל{name} ול{second}, ועדיין לא אישרת. בדקת שכל הילדים יצאו מהרכב?",
+      en = "We tried to call {name} and {second}, and you still haven't confirmed. Did you check that all the children are out of the car?",
+      ru = "Мы пытались позвонить: {name} и {second}, но вы всё ещё не подтвердили. Вы проверили, что все дети вышли из машины?",
+      ar = "حاولنا الاتصال بـ{name} وبـ{second}، ولم تؤكد بعد. هل تأكدت من أن جميع الأطفال خرجوا من السيارة؟",
+    ),
     "still_not_confirmed" to tr(
       he = "עדיין לא אישרת",
       en = "You haven't confirmed yet",
