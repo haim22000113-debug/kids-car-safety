@@ -1,5 +1,5 @@
-import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Modal, Pressable, ScrollView, Platform } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, Modal, Pressable, ScrollView, Platform, AppState } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../src/components/Button';
@@ -19,7 +19,7 @@ import {
   tripWish,
   wishIndexOf,
 } from '../src/content/greetings';
-import { scheduleTripStartNotifications } from '../src/notifications/notificationService';
+import { hasNotificationPermission, scheduleTripStartNotifications } from '../src/notifications/notificationService';
 import * as protectionService from '../src/services/protectionService';
 import * as tripStateService from '../src/services/tripStateService';
 import * as vehicleDetection from '../modules/vehicle-detection';
@@ -27,12 +27,49 @@ import { WarningFeedbackCard } from '../src/components/WarningFeedbackCard';
 import { Icon } from '../src/components/Icon';
 import { IconBadge } from '../src/components/Card';
 import { getWarningToAskAbout } from '../src/services/warningFeedback';
+import { getProtectionStatus, MissingPart } from '../src/services/protectionStatus';
+import * as locationService from '../src/services/locationService';
 import { t } from '../src/i18n';
 
 /** שמות הילדים שההורה בחר לנסיעה. ריק אם סימן "הילדים לא איתי". */
 function tripChildNames(trip: Trip, user: User): string[] {
   if (trip.skippedSafetyCheck) return [];
   return user.children.filter((c) => trip.childrenIds.includes(c.id)).map((c) => c.name);
+}
+
+/** מה שצריך להיות מאושר בטלפון כדי שהכרטיס יהיה ירוק. ראה protectionStatus.ts. */
+interface PhoneState {
+  notifications: boolean;
+  background: boolean;
+  motion: boolean;
+}
+
+async function readPhoneState(): Promise<PhoneState> {
+  const [notifications, permissions, motionAllowed] = await Promise.all([
+    hasNotificationPermission(),
+    // בספק - חסר. עדיף כרטיס כתום מיותר מאשר ירוק שלא נכון.
+    locationService.getPermissions().catch(() => ({ background: false })),
+    vehicleDetection.hasPermission(),
+  ]);
+  return {
+    notifications,
+    background: permissions.background,
+    motion: motionAllowed && vehicleDetection.isTracking(),
+  };
+}
+
+/** השמות של מה שחסר, בשפת ההורה. אותן מילים כמו במסך ההרשאות. */
+function missingLabel(part: MissingPart): string {
+  switch (part) {
+    case 'notifications':
+      return t('התראות');
+    case 'location':
+      return t('מיקום');
+    case 'background':
+      return t('מיקום ברקע');
+    case 'motion':
+      return t('זיהוי תנועה');
+  }
 }
 
 // Home (סעיף 8).
@@ -58,6 +95,8 @@ export default function Home() {
   const [starting, setStarting] = useState(false);
   const [protection, setProtection] = useState({ location: false, motion: false });
   const [protectionOff, setProtectionOff] = useState(false);
+  /** עד הבדיקה הראשונה: null. אז לא מציגים ירוק ולא מבהילים. */
+  const [phone, setPhone] = useState<PhoneState | null>(null);
   /** האם האפליקציה פטורה מחיסכון סוללה. ראה permissions.tsx. */
   const [batteryOk, setBatteryOk] = useState(true);
   /** אזהרה מהשעות האחרונות שעוד לא ענו עליה "הייתה במקום?". */
@@ -111,6 +150,7 @@ export default function Home() {
         // תצוגת web לצילומי מסך לחנות בלבד (אין שם מיקום ברקע). לא משפיע על אנדרואיד.
         const demo = Platform.OS === 'web' && process.env.EXPO_PUBLIC_STORE_DEMO === '1';
         setProtection(demo ? { location: true, motion: true } : await protectionService.startProtection());
+        setPhone(demo ? { notifications: true, background: true, motion: true } : await readPhoneState());
         // שתי הגדרות מערכת שבלעדיהן האזהרות מגיעות באיחור: חיסכון סוללה,
         // ו"התראות ותזכורות" (תזמון מדויק של האזעקה והשיחה).
         setBatteryOk(
@@ -133,6 +173,27 @@ export default function Home() {
       load();
     }, [load])
   );
+
+  /**
+   * חזרה לאפליקציה כשמסך הבית כבר פתוח (למשל אחרי שינוי בהגדרות הטלפון): המסך
+   * לא "מקבל פוקוס" מחדש, והכרטיס היה נשאר ירוק גם אחרי שההתראות נחסמו.
+   * חסר משהו - טוענים הכל, כדי שמה שאושר עכשיו יופעל. אחרת רק בודקים שוב, בלי
+   * רישום נוסף מול גוגל (כל רישום שולח שוב מעברים ישנים).
+   */
+  const allOk = useRef(false);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      if (allOk.current) {
+        readPhoneState()
+          .then(setPhone)
+          .catch(() => {});
+      } else {
+        void load();
+      }
+    });
+    return () => sub.remove();
+  }, [load]);
 
   const onStartTrip = async () => {
     if (!user || startLock.current) return;
@@ -232,32 +293,50 @@ export default function Home() {
   const notWithMeActive = user.settings.childrenNotWithMe.active;
   const notWithMeLabel = user.settings.childrenNotWithMe.scope === 'day' ? t('היום') : t('בנסיעה הבאה');
 
-  /** כרטיס ההגנה: שלושה מצבים, כל אחד בצבע ובאייקון משלו. */
-  const status = protection.location
-    ? {
-        tone: 'on' as const,
-        icon: 'shield-checkmark' as const,
-        title: t('ההגנה האוטומטית פעילה'),
-        body: t('אין צורך להפעיל נסיעה בכל פעם.'),
-      }
-    : protectionOff
-      ? {
-          tone: 'off' as const,
-          icon: 'moon' as const,
-          title: t('ההגנה האוטומטית כבויה'),
-          body: t('כיבית אותה בהגדרות. המצב הידני ממשיך לעבוד.'),
-        }
-      : {
-          tone: 'missing' as const,
-          icon: 'shield-half' as const,
-          title: t('ההגנה האוטומטית אינה פעילה'),
-          body: t('חסרות הרשאות. אפשר להשתמש בינתיים במצב הידני.'),
-        };
-  const tone = {
-    on: { fg: theme.colors.success, bg: theme.colors.successSoft },
-    off: { fg: theme.colors.textSecondary, bg: theme.colors.surfaceMuted },
-    missing: { fg: theme.colors.warning, bg: theme.colors.warningSoft },
-  }[status.tone];
+  const { level, missing } = getProtectionStatus({
+    turnedOff: protectionOff,
+    location: protection.location,
+    notifications: phone?.notifications ?? false,
+    background: phone?.background ?? false,
+    motionSupported: vehicleDetection.isSupported(),
+    motion: phone?.motion ?? false,
+  });
+  allOk.current = level === 'on';
+  const checking = !protectionOff && phone === null;
+
+  /** כרטיס ההגנה: כל מצב בצבע ובאייקון משלו. ירוק רק כשהכל באמת פועל. */
+  const status = {
+    on: {
+      icon: 'shield-checkmark' as const,
+      title: t('ההגנה האוטומטית פעילה'),
+      body: t('אין צורך להפעיל נסיעה בכל פעם.'),
+      fg: theme.colors.success,
+      bg: theme.colors.successSoft,
+    },
+    partial: {
+      icon: 'shield-half' as const,
+      title: t('ההגנה פועלת רק חלקית'),
+      body: missing.includes('notifications')
+        ? t('ההתראות חסומות, ולכן אזהרה עלולה לא להגיע אליך.')
+        : t('חסר: {items}. אזהרה עלולה להתעכב או לא להגיע.', { items: missing.map(missingLabel).join(', ') }),
+      fg: theme.colors.warning,
+      bg: theme.colors.warningSoft,
+    },
+    inactive: {
+      icon: 'shield-half' as const,
+      title: t('ההגנה האוטומטית אינה פעילה'),
+      body: t('חסרות הרשאות. אפשר להשתמש בינתיים במצב הידני.'),
+      fg: theme.colors.warning,
+      bg: theme.colors.warningSoft,
+    },
+    off: {
+      icon: 'moon' as const,
+      title: t('ההגנה האוטומטית כבויה'),
+      body: t('כיבית אותה בהגדרות. המצב הידני ממשיך לעבוד.'),
+      fg: theme.colors.textSecondary,
+      bg: theme.colors.surfaceMuted,
+    },
+  }[level];
   const needsAction = !!pendingTrip || autoNeedsAttention;
 
   return (
@@ -285,42 +364,44 @@ export default function Home() {
           </Pressable>
         </View>
 
-        <View style={styles.statusCard}>
-          <View style={styles.statusRow}>
-            <IconBadge name={status.icon} color={tone.fg} background={tone.bg} size={56} />
-            <View style={styles.statusText}>
-              <Text style={styles.statusTitle}>{status.title}</Text>
-              <Text style={styles.statusBody}>{status.body}</Text>
+        {checking ? null : (
+          <View style={styles.statusCard}>
+            <View style={styles.statusRow}>
+              <IconBadge name={status.icon} color={status.fg} background={status.bg} size={56} />
+              <View style={styles.statusText}>
+                <Text style={styles.statusTitle}>{status.title}</Text>
+                <Text style={styles.statusBody}>{status.body}</Text>
+              </View>
             </View>
+            {level !== 'on' ? (
+              <Pressable
+                style={({ pressed }) => [styles.statusAction, { backgroundColor: status.bg }, pressed && styles.pressed]}
+                onPress={() => router.push(level === 'off' ? '/settings' : '/permissions')}
+                accessibilityRole="button"
+                accessibilityLabel={level === 'off' ? t('הפעל הגנה אוטומטית') : t('הגדר הרשאות')}
+              >
+                <Text style={[styles.statusActionText, { color: status.fg }]}>
+                  {level === 'off' ? t('הפעל מחדש') : level === 'partial' ? t('תקן עכשיו') : t('הגדר הרשאות')}
+                </Text>
+                <Icon name={ICON_FORWARD} size={16} color={status.fg} />
+              </Pressable>
+            ) : null}
+            {protection.location && !batteryOk ? (
+              // בדיקת שטח: חיסכון הסוללה עיכב הודעות מגוגל ב-35 דקות. ההגנה
+              // "פעילה", אבל האזהרה מגיעה רק כשפותחים את האפליקציה.
+              <Pressable
+                style={({ pressed }) => [styles.batteryRow, pressed && styles.pressed]}
+                onPress={() => router.push('/permissions')}
+                accessibilityRole="button"
+                accessibilityLabel={t('הגדרות הטלפון עלולות לעכב את האזהרות. לחץ לתיקון')}
+              >
+                <Icon name="warning" size={18} color={theme.colors.warning} />
+                <Text style={styles.batteryText}>{t('הגדרות הטלפון עלולות לעכב את האזהרות')}</Text>
+                <Text style={styles.batteryFix}>{t('תקן')}</Text>
+              </Pressable>
+            ) : null}
           </View>
-          {!protection.location ? (
-            <Pressable
-              style={({ pressed }) => [styles.statusAction, { backgroundColor: tone.bg }, pressed && styles.pressed]}
-              onPress={() => router.push(protectionOff ? '/settings' : '/permissions')}
-              accessibilityRole="button"
-              accessibilityLabel={protectionOff ? t('הפעל הגנה אוטומטית') : t('הגדר הרשאות')}
-            >
-              <Text style={[styles.statusActionText, { color: tone.fg }]}>
-                {protectionOff ? t('הפעל מחדש') : t('הגדר הרשאות')}
-              </Text>
-              <Icon name={ICON_FORWARD} size={16} color={tone.fg} />
-            </Pressable>
-          ) : null}
-          {protection.location && !batteryOk ? (
-            // בדיקת שטח: חיסכון הסוללה עיכב הודעות מגוגל ב-35 דקות. ההגנה
-            // "פעילה", אבל האזהרה מגיעה רק כשפותחים את האפליקציה.
-            <Pressable
-              style={({ pressed }) => [styles.batteryRow, pressed && styles.pressed]}
-              onPress={() => router.push('/permissions')}
-              accessibilityRole="button"
-              accessibilityLabel={t('הגדרות הטלפון עלולות לעכב את האזהרות. לחץ לתיקון')}
-            >
-              <Icon name="warning" size={18} color={theme.colors.warning} />
-              <Text style={styles.batteryText}>{t('הגדרות הטלפון עלולות לעכב את האזהרות')}</Text>
-              <Text style={styles.batteryFix}>{t('תקן')}</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        )}
 
         {needsAction ? (
           // הכרטיס האדום. קודם נסיעה שמחכה לאישור הוצגה כ"בנסיעה פעילה",
