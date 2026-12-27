@@ -10,6 +10,7 @@ import { UserStorage } from '../src/storage';
 import { EmergencyContact } from '../src/models';
 import { TripState } from '../src/models/TripState';
 import * as tripStateService from '../src/services/tripStateService';
+import * as protectionService from '../src/services/protectionService';
 import { callEmergencyContact } from '../src/services/callService';
 import { t } from '../src/i18n';
 
@@ -41,7 +42,15 @@ export default function Warning() {
   const onConfirm = async () => {
     if (busy) return;
     setBusy(true);
-    await tripStateService.confirmSafe();
+    /**
+     * acknowledgeWarning ולא confirmSafe ישירות.
+     *
+     * באג שנמצא בבדיקת קוד: confirmSafe מבטל רק אם המכונה כבר במצב
+     * אזהרה. כשהאפליקציה עולה מאפס ולוחצים מהר, לפני שהמצב נטען מהדיסק,
+     * הלחיצה לא ביטלה כלום - והאזעקה והשיחה המשיכו. בדיוק הבאג שכבר
+     * תוקן לכפתור שעל ההתראה; acknowledgeWarning מבטל הכל בכל מקרה.
+     */
+    await protectionService.acknowledgeWarning('מסך האזהרה');
     router.replace('/safe');
   };
 
