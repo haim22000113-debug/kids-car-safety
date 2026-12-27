@@ -142,7 +142,7 @@ export const en: Record<string, string> = {
   "זמני התזכורות חייבים להיות מספרים תקינים": "Reminder times must be valid numbers",
   "תזכורת הנסיעה הפעילה חייבת להיות לפחות דקה אחת": "The active trip reminder must be at least one minute",
   "איפוס נתונים": "Reset data",
-  "פעולה זו תמחק את כל הנתונים שלך (משתמש, ילדים, היסטוריית נסיעות) לצמיתות. להמשיך?": "This will permanently delete all your data (user, children, trip history). Continue?",
+  "פעולה זו תמחק לצמיתות את כל הנתונים שלך (משתמש, ילדים, אנשי קשר, היסטוריית נסיעות), וההגנה תיפסק עד שתגדיר אותה מחדש. להמשיך?": "This will permanently delete all your data (user, children, contacts, trip history), and protection will stop until you set it up again. Continue?",
   "מחק הכל": "Delete everything",
   "\"הילדים לא איתי\" פעיל עד סוף היום": "\"The kids aren't with me\" is on until the end of the day",
   "\"הילדים לא איתי\" פעיל לנסיעה הבאה": "\"The kids aren't with me\" is on for the next trip",

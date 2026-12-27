@@ -23,6 +23,8 @@ object VehicleDetectionStore {
    * מול גוגל הצליח - כשהרישום נופל, ההורה עדיין רוצה הגנה, ובדיוק אז צריך להודיע לו.
    */
   private const val KEY_PROTECTION_WANTED = "protection_wanted"
+  /** ההורה מחק את כל הנתונים, ועוד לא הדליק הגנה מחדש. ראה eraseAll. */
+  private const val KEY_ERASED = "erased"
 
   /**
    * מתי זוהתה הכניסה לרכב, בנפרד מהאירוע האחרון.
@@ -460,7 +462,22 @@ object VehicleDetectionStore {
   fun isTracking(context: Context): Boolean = prefs(context).getBoolean(KEY_TRACKING, false)
 
   fun setProtectionWanted(context: Context, wanted: Boolean) {
-    prefs(context).edit().putBoolean(KEY_PROTECTION_WANTED, wanted).apply()
+    val editor = prefs(context).edit().putBoolean(KEY_PROTECTION_WANTED, wanted)
+    if (wanted) editor.remove(KEY_ERASED)
+    editor.apply()
   }
+
+  /**
+   * "מחק הכל" בהגדרות: אנשי הקשר, הרכב, היומן וכל המצב. commit ולא apply - מיד
+   * אחרי זה אסור שרכיב אחר עוד יקרא את איש הקשר.
+   *
+   * KEY_ERASED נשאר: ביטול הרישום מול גוגל יכול להתעכב או להיכשל, ואז עוד תגיע
+   * יציאה מרכב. הסימון נפרד מ-KEY_PROTECTION_WANTED בכוונה: הוא נדלק רק במחיקה
+   * מפורשת, ולכן לא יכול להשתיק הורה שלא מחק כלום.
+   */
+  fun eraseAll(context: Context) {
+    prefs(context).edit().clear().putBoolean(KEY_ERASED, true).commit()
+  }
+  fun isErased(context: Context): Boolean = prefs(context).getBoolean(KEY_ERASED, false)
   fun isProtectionWanted(context: Context): Boolean = prefs(context).getBoolean(KEY_PROTECTION_WANTED, false)
 }

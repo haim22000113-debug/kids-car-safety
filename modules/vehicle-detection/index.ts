@@ -31,6 +31,7 @@ interface VehicleDetectionNativeModule extends NativeModule {
     ackWindowMs: number
   ): void;
   setSecondContact(name: string, phone: string): void;
+  eraseAll(): void;
   scheduleEscalation(callAtMs: number): void;
   cancelEscalation(): void;
   consumeConfirmation(): number;
@@ -226,6 +227,11 @@ export function configureEscalation(
 /** איש הקשר השני (רשות): מקבל שיחה אם גם אחרי הראשונה אין "ראיתי". ריק = אין. */
 export function setSecondContact(name: string, phone: string): void {
   safe(() => native!.setSecondContact(name, phone), undefined);
+}
+
+/** "מחק הכל": עוצר אזהרה שרצה, ומוחק את אנשי הקשר, הרכב והיומן מהצד הנייטיב. */
+export function eraseAll(): void {
+  safe(() => native!.eraseAll(), undefined);
 }
 
 /**

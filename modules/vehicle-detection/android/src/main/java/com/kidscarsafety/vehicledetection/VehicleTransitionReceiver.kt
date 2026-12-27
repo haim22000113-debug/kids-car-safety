@@ -55,6 +55,8 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (!ActivityTransitionResult.hasResult(intent)) return
     val result = ActivityTransitionResult.extractResult(intent) ?: return
+    // ההורה מחק את כל הנתונים, והרישום מול גוגל עוד לא בוטל. ראה eraseAll.
+    if (VehicleDetectionStore.isErased(context)) return
 
     // לפי סדר ההתרחשות, לא לפי הסדר שגוגל שלחה. בדיקת שטח (24.11): כניסה
     // ויציאה הגיעו באותה הודעה, והיציאה טופלה ראשונה.

@@ -149,6 +149,12 @@ class VehicleDetectionModule : Module() {
       VehicleDetectionStore.setSecondContact(context, name, phone)
     }
 
+    /** "מחק הכל": עוצר כל אזהרה שרצה ומוחק את העותק הנייטיב של הנתונים. */
+    Function("eraseAll") {
+      HealthCheck.cancel(context)
+      EscalationScheduler.eraseAll(context)
+    }
+
     Function("setLowBatteryPercent") { percent: Double ->
       VehicleDetectionStore.setLowBatteryPercent(context, percent.toInt())
     }

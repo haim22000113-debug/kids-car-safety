@@ -20,11 +20,11 @@ import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { theme } from '../../src/theme';
 import { AUTO_CALL_SUPPORTED } from '../../src/content/autoCall';
 import { TEXT_START } from '../../src/i18n/rtl';
-import { UserStorage, TripStorage } from '../../src/storage';
+import { UserStorage } from '../../src/storage';
 import { User, isAutoProtectionEnabled } from '../../src/models';
 import { getTripActiveReminderMinutes } from '../../src/notifications/reminderLogic';
-import { cancelAllNotifications } from '../../src/notifications/notificationService';
 import * as protectionService from '../../src/services/protectionService';
+import { eraseAllData } from '../../src/services/eraseData';
 import { t, LANGUAGES, getLanguage } from '../../src/i18n';
 import { runProtectionTest, TestItem, TestAction } from '../../src/services/protectionTest';
 import {
@@ -219,17 +219,14 @@ export default function Settings() {
   const onResetData = () => {
     Alert.alert(
       t('איפוס נתונים'),
-      t('פעולה זו תמחק את כל הנתונים שלך (משתמש, ילדים, היסטוריית נסיעות) לצמיתות. להמשיך?'),
+      t('פעולה זו תמחק לצמיתות את כל הנתונים שלך (משתמש, ילדים, אנשי קשר, היסטוריית נסיעות), וההגנה תיפסק עד שתגדיר אותה מחדש. להמשיך?'),
       [
         { text: t('ביטול'), style: 'cancel' },
         {
           text: t('מחק הכל'),
           style: 'destructive',
           onPress: async () => {
-            // גם ההתראות נמחקות, אחרת תישאר תלויה התראה של נסיעה שכבר לא קיימת.
-            await cancelAllNotifications();
-            await UserStorage.clearUser();
-            await TripStorage.clearAllTrips();
+            await eraseAllData();
             router.replace('/');
           },
         },

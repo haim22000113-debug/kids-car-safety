@@ -350,6 +350,15 @@ object EscalationScheduler {
     }
   }
 
+  /**
+   * "מחק הכל" בהגדרות. קודם עוצרים אזעקה, ספירה ושיחה שכבר בדרך (וגם מחזירים את
+   * עוצמת האזעקות של הטלפון, ששמורה באותו אחסון), ורק אז מוחקים.
+   */
+  fun eraseAll(context: Context) {
+    acknowledge(context, false)
+    VehicleDetectionStore.eraseAll(context)
+  }
+
   /** שלב 2: מתחילים ספירה לאחור, אם ההורה עדיין לא אישר. */
   fun startCountdown(context: Context) {
     if (VehicleDetectionStore.getEscalationState(context) != VehicleDetectionStore.ESC_SCHEDULED) return
