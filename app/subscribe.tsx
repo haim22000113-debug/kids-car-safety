@@ -3,7 +3,7 @@ import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as vehicleDetection from '../modules/vehicle-detection';
-import type { SubscriptionOffer, SubscriptionState } from '../modules/vehicle-detection';
+import type { SubscriptionPlan, SubscriptionState } from '../modules/vehicle-detection';
 import { Button } from '../src/components/Button';
 import { Icon, IconName } from '../src/components/Icon';
 import { IconBadge } from '../src/components/Card';
@@ -28,21 +28,22 @@ export default function Subscribe() {
   const fromOnboarding = params.fromOnboarding === '1';
 
   const [state, setState] = useState<SubscriptionState>(vehicleDetection.getSubscription());
-  /** undefined - עוד טוען. null - אין תשובה מגוגל. */
-  const [offer, setOffer] = useState<SubscriptionOffer | null | undefined>(undefined);
+  /** undefined - עוד טוען. ריק - אין תשובה מגוגל. */
+  const [plans, setPlans] = useState<SubscriptionPlan[] | undefined>(undefined);
+  const [chosenId, setChosenId] = useState<string | null>(null);
   const [buying, setBuying] = useState(false);
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const buyLock = useRef(false);
 
   const load = useCallback(async () => {
-    setOffer(undefined);
-    const [nextState, nextOffer] = await Promise.all([
+    setPlans(undefined);
+    const [nextState, nextPlans] = await Promise.all([
       subscription.refresh(),
-      vehicleDetection.getSubscriptionOffer(),
+      vehicleDetection.getSubscriptionPlans(),
     ]);
     setState(nextState);
-    setOffer(nextOffer);
+    setPlans(subscription.sortPlans(nextPlans));
   }, []);
 
   useEffect(() => {
@@ -54,18 +55,21 @@ export default function Subscribe() {
     return () => sub.remove();
   }, [load]);
 
+  const plan = plans?.find((p) => p.id === chosenId) ?? plans?.[0];
+  const saving = subscription.yearlySaving(plans ?? []);
+
   const leave = () => {
     if (!fromOnboarding && router.canGoBack()) router.back();
     else router.replace('/home');
   };
 
   const onBuy = async () => {
-    if (buyLock.current) return;
+    if (buyLock.current || !plan) return;
     buyLock.current = true;
     setBuying(true);
     setMessage(null);
     try {
-      const result = await vehicleDetection.buySubscription();
+      const result = await vehicleDetection.buySubscription(plan.id);
       setState(vehicleDetection.getSubscription());
       if (result === 'ACTIVE') {
         // לא מחכים למסך הבית: ההורה שילם, וההגנה צריכה לפעול מעכשיו.
@@ -94,7 +98,7 @@ export default function Subscribe() {
   };
 
   const subscribed = state.status === 'ACTIVE' || state.status === 'ENDING';
-  const texts = offer ? subscription.offerTexts(offer) : null;
+  const texts = plan ? subscription.planTexts(plan) : null;
   const included: { icon: IconName; text: string }[] = [
     { icon: 'car-sport-outline', text: t('זיהוי אוטומטי של סוף הנסיעה, ושאלה אם כל הילדים יצאו') },
     { icon: 'notifications-outline', text: t('אזעקה חזקה אם לא אישרת שראית') },
@@ -124,11 +128,44 @@ export default function Subscribe() {
                 : t('תודה! ההגנה פועלת, והמנוי מתחדש לבד עד שמבטלים.')}
             </Text>
           </>
-        ) : offer === undefined ? (
+        ) : plans === undefined ? (
           <ActivityIndicator style={styles.loader} color={theme.colors.primary} />
         ) : texts ? (
           <>
-            <Text style={styles.title}>{texts.headline}</Text>
+            {/* בלי ניסיון הכותרת היא המחיר, והוא כבר כתוב במסלולים. */}
+            <Text style={styles.title}>
+              {plans.length > 1 && !plan?.trial ? t('מנוי Little Shield') : texts.headline}
+            </Text>
+            {plans.length > 1 ? (
+              <View style={styles.plans} accessibilityRole="radiogroup">
+                {plans.map((p) => {
+                  const chosen = p.id === plan?.id;
+                  const badge = saving && subscription.isYearly(p) ? t('חוסכים {percent}%', { percent: saving }) : null;
+                  return (
+                    <Pressable
+                      key={p.id}
+                      style={[styles.plan, chosen ? styles.planChosen : null]}
+                      onPress={() => setChosenId(p.id)}
+                      disabled={buying}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: chosen }}
+                      accessibilityLabel={[subscription.planName(p), subscription.priceText(p), badge].filter(Boolean).join(', ')}
+                    >
+                      <View style={styles.planTop}>
+                        <Icon
+                          name={chosen ? 'checkmark-circle' : 'ellipse-outline'}
+                          size={20}
+                          color={chosen ? theme.colors.primary : theme.colors.textSecondary}
+                        />
+                        <Text style={styles.planName}>{subscription.planName(p)}</Text>
+                      </View>
+                      <Text style={styles.planPrice}>{subscription.priceText(p)}</Text>
+                      {badge ? <Text style={styles.planBadge}>{badge}</Text> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
             <Text style={styles.terms}>{texts.terms}</Text>
           </>
         ) : (
@@ -187,12 +224,12 @@ export default function Subscribe() {
             {texts ? (
               <Button title={texts.button} onPress={onBuy} loading={buying} disabled={state.status === 'PENDING'} />
             ) : (
-              <Button title={t('נסה שוב')} onPress={load} loading={offer === undefined} />
+              <Button title={t('נסה שוב')} onPress={load} loading={plans === undefined} />
             )}
             {/* צמוד לכפתור ולא בתוך הגלילה: זה חייב להיות גלוי לפני שמתחייבים. */}
             <Text style={styles.small}>
               {t('מבטלים בכל רגע ב-Google Play, תחת "תשלומים ומינויים".')}
-              {offer?.trial ? ` ${t('מי שמבטל לפני סוף התקופה החינמית לא משלם כלום.')}` : ''}
+              {plan?.trial ? ` ${t('מי שמבטל לפני סוף התקופה החינמית לא משלם כלום.')}` : ''}
             </Text>
             <View style={styles.footerRow}>
               <Button title={t('כבר יש לי מנוי')} variant="ghost" onPress={onRestore} loading={checking} style={styles.half} />
@@ -223,6 +260,31 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 24,
     marginTop: theme.spacing.sm,
+  },
+  plans: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
+  plan: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md,
+    borderWidth: 2,
+    borderColor: theme.colors.border,
+    padding: theme.spacing.md - 4,
+    gap: 2,
+  },
+  planChosen: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft },
+  planTop: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  planName: { fontSize: theme.typography.body, fontFamily: theme.fonts.semibold, color: theme.colors.textPrimary },
+  planPrice: {
+    fontSize: theme.typography.body,
+    fontFamily: theme.fonts.bold,
+    color: theme.colors.textPrimary,
+    textAlign: TEXT_START,
+  },
+  planBadge: {
+    fontSize: theme.typography.caption,
+    fontFamily: theme.fonts.semibold,
+    color: theme.colors.success,
+    textAlign: TEXT_START,
   },
   card: {
     backgroundColor: theme.colors.surface,

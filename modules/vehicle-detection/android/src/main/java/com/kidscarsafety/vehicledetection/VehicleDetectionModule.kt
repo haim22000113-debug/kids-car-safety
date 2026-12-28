@@ -170,16 +170,16 @@ class VehicleDetectionModule : Module() {
       Subscription.refresh(context, fromApp = true, busyInApp = busyInApp) { promise.resolve(subscriptionMap()) }
     }
 
-    AsyncFunction("getSubscriptionOffer") { promise: Promise ->
-      Subscription.offer(context) { offer -> promise.resolve(offer) }
+    AsyncFunction("getSubscriptionPlans") { promise: Promise ->
+      Subscription.plans(context) { plans -> promise.resolve(plans) }
     }
 
-    AsyncFunction("buySubscription") { promise: Promise ->
+    AsyncFunction("buySubscription") { planId: String, promise: Promise ->
       val activity = appContext.currentActivity
       if (activity == null) {
         promise.resolve(SubscriptionRules.ERROR)
       } else {
-        Subscription.buy(activity) { result -> promise.resolve(result) }
+        Subscription.buy(activity, planId) { result -> promise.resolve(result) }
       }
     }
 

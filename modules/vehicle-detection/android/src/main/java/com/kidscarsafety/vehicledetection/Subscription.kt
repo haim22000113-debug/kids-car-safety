@@ -38,7 +38,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * אין לנו שרת: השאלה "יש מנוי?" הולכת לחנות Play שבטלפון, והיא עונה. פרטי
  * התשלום אף פעם לא עוברים דרך האפליקציה.
  *
- * המחיר, חודש הניסיון והמדינות נקבעים ב-Play Console ולא כאן. כל עוד המוצר
+ * מנוי אחד עם שני מסלולים (base plans): חודשי ושנתי. המחירים, חודש הניסיון
+ * והמדינות נקבעים ב-Play Console ולא כאן. כל עוד המוצר
  * PRODUCT_ID לא קיים שם, האפליקציה פתוחה לכולם.
  */
 object Subscription {
@@ -273,19 +274,25 @@ object Subscription {
     client.acknowledgePurchase(params) { onDone() }
   }
 
-  /** ההצעה עם הניסיון החינמי, אם ההורה זכאי לה (גוגל לא מחזירה אותה למי שכבר ניצל). */
-  private fun bestOffer(product: ProductDetails): ProductDetails.SubscriptionOfferDetails? {
-    val offers = product.subscriptionOfferDetails ?: return null
-    return offers.firstOrNull { o -> o.pricingPhases.pricingPhaseList.any { it.priceAmountMicros == 0L } }
-      ?: offers.firstOrNull { it.offerId == null }
-      ?: offers.firstOrNull()
-  }
+  /**
+   * המסלולים (חודשי, שנתי): לכל base plan ההצעה הטובה ביותר להורה הזה - עם הניסיון
+   * החינמי אם הוא זכאי לה (גוגל לא מחזירה אותה למי שכבר ניצל), אחרת המחיר הרגיל.
+   */
+  private fun plansOf(product: ProductDetails): Map<String, ProductDetails.SubscriptionOfferDetails> =
+    product.subscriptionOfferDetails.orEmpty().groupBy { it.basePlanId }.mapValues { (_, offers) ->
+      offers.firstOrNull { o -> o.pricingPhases.pricingPhaseList.any { it.priceAmountMicros == 0L } }
+        ?: offers.firstOrNull { it.offerId == null }
+        ?: offers.first()
+    }
 
-  /** מה להציג במסך המנוי: מחיר, כל כמה זמן, וכמה זמן חינם. null = אין מה למכור / אין רשת. */
-  fun offer(context: Context, onResult: (Map<String, Any>?) -> Unit) {
+  /**
+   * מה להציג במסך המנוי: לכל מסלול מחיר, כל כמה זמן, וכמה זמן חינם. רשימה ריקה =
+   * אין מה למכור / אין רשת.
+   */
+  fun plans(context: Context, onResult: (List<Map<String, Any>>) -> Unit) {
     val answered = AtomicBoolean(false)
     var client: BillingClient? = null
-    val finish = { offer: Map<String, Any>? ->
+    val finish = { plans: List<Map<String, Any>> ->
       if (answered.compareAndSet(false, true)) {
         main.post {
           try {
@@ -293,11 +300,11 @@ object Subscription {
           } catch (e: Exception) {
             // החיבור כבר סגור.
           }
-          onResult(offer)
+          onResult(plans)
         }
       }
     }
-    main.postDelayed({ finish(null) }, TIMEOUT_MS)
+    main.postDelayed({ finish(emptyList()) }, TIMEOUT_MS)
     try {
       val c = client(context.applicationContext) { _, _ -> }
       client = c
@@ -305,14 +312,15 @@ object Subscription {
         c,
         onReady = {
           askProduct(c) { _, product ->
-            val phases = product?.let { bestOffer(it) }?.pricingPhases?.pricingPhaseList
-            val regular = phases?.lastOrNull()
             finish(
-              if (regular == null) {
-                null
-              } else {
+              product?.let { plansOf(it) }.orEmpty().mapNotNull { (id, offer) ->
+                val phases = offer.pricingPhases.pricingPhaseList
+                val regular = phases.lastOrNull() ?: return@mapNotNull null
                 mapOf<String, Any>(
+                  "id" to id,
                   "price" to regular.formattedPrice,
+                  // מספר, רק כדי לחשב כמה המסלול השנתי חוסך.
+                  "amount" to regular.priceAmountMicros / 1_000_000.0,
                   "period" to regular.billingPeriod,
                   "trial" to (phases.firstOrNull { it.priceAmountMicros == 0L }?.billingPeriod ?: "")
                 )
@@ -320,15 +328,20 @@ object Subscription {
             )
           }
         },
-        onFail = { finish(null) }
+        onFail = { finish(emptyList()) }
       )
     } catch (e: Exception) {
-      finish(null)
+      finish(emptyList())
     }
   }
 
-  /** פותח את חלון התשלום של גוגל. התוצאה: ACTIVE, PENDING, CANCELLED או ERROR. */
-  fun buy(activity: Activity, onResult: (String) -> Unit) {
+  /**
+   * פותח את חלון התשלום של גוגל. התוצאה: ACTIVE, PENDING, CANCELLED או ERROR.
+   *
+   * @param planId המסלול שההורה בחר. מסלול שלא נמצא = ERROR, ולעולם לא מסלול אחר
+   * במקומו: אסור לחייב הורה על משהו שלא בחר.
+   */
+  fun buy(activity: Activity, planId: String, onResult: (String) -> Unit) {
     val app = activity.applicationContext
     val answered = AtomicBoolean(false)
     var client: BillingClient? = null
@@ -370,7 +383,7 @@ object Subscription {
         c,
         onReady = {
           askProduct(c) { _, product ->
-            val offer = product?.let { bestOffer(it) }
+            val offer = product?.let { plansOf(it)[planId] }
             if (product == null || offer == null) {
               finish(SubscriptionRules.ERROR)
             } else {

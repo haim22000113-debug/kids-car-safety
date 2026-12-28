@@ -53,8 +53,8 @@ interface VehicleDetectionNativeModule extends NativeModule {
   restartApp(): void;
   getSubscription(): SubscriptionState;
   refreshSubscription(busyInApp: boolean): Promise<SubscriptionState>;
-  getSubscriptionOffer(): Promise<SubscriptionOffer | null>;
-  buySubscription(): Promise<PurchaseResult>;
+  getSubscriptionPlans(): Promise<SubscriptionPlan[]>;
+  buySubscription(planId: string): Promise<PurchaseResult>;
 }
 
 /** מצב המנוי. ההסבר על כל מצב והכללים: SubscriptionRules.kt. */
@@ -66,10 +66,14 @@ export interface SubscriptionState {
   graceUntil: number;
 }
 
-/** מה שגוגל מציעה להורה הזה. נקבע ב-Play Console, לא בקוד. */
-export interface SubscriptionOffer {
+/** מסלול שגוגל מציעה להורה הזה (חודשי / שנתי). נקבע ב-Play Console, לא בקוד. */
+export interface SubscriptionPlan {
+  /** מזהה ה-base plan ב-Play Console. */
+  id: string;
   /** המחיר הרגיל, מעוצב במטבע של ההורה. */
   price: string;
+  /** אותו מחיר כמספר, רק כדי לחשב כמה המסלול השנתי חוסך. */
+  amount: number;
   /** כל כמה זמן משלמים, בתקן ISO 8601: P1M = חודש. */
   period: string;
   /** אורך הניסיון החינמי באותו תקן. ריק = אין (או שההורה כבר ניצל אותו). */
@@ -418,20 +422,21 @@ export async function refreshSubscription(busyInApp: boolean): Promise<Subscript
   }
 }
 
-export async function getSubscriptionOffer(): Promise<SubscriptionOffer | null> {
-  if (!isSupported()) return null;
+/** המסלולים. רשימה ריקה = אין תשובה מגוגל, או שאין מה למכור. */
+export async function getSubscriptionPlans(): Promise<SubscriptionPlan[]> {
+  if (!isSupported()) return [];
   try {
-    return await native!.getSubscriptionOffer();
+    return (await native!.getSubscriptionPlans()) ?? [];
   } catch {
-    return null;
+    return [];
   }
 }
 
 /** פותח את חלון התשלום של גוגל. */
-export async function buySubscription(): Promise<PurchaseResult> {
+export async function buySubscription(planId: string): Promise<PurchaseResult> {
   if (!isSupported()) return 'ERROR';
   try {
-    return await native!.buySubscription();
+    return await native!.buySubscription(planId);
   } catch {
     return 'ERROR';
   }

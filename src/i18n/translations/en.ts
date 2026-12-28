@@ -370,4 +370,8 @@ export const en: Record<string, string> = {
   "אחר כך {price}. התשלום מתחיל לבד בסוף התקופה החינמית ומתחדש, עד שמבטלים.": "Then {price}. Payment starts automatically when the free period ends and renews until you cancel.",
   "התחל חודש חינם": "Start my free month",
   "התחל בחינם": "Start for free",
+  "חודשי": "Monthly",
+  "שנתי": "Yearly",
+  "חוסכים {percent}%": "Save {percent}%",
+  "{price} או {other}": "{price} or {other}",
 };

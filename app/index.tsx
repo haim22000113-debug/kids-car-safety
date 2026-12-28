@@ -13,16 +13,16 @@ import { UserStorage, DisclaimerStorage } from '../src/storage';
 import { isLanguageChosen } from '../src/i18n';
 import { t } from '../src/i18n';
 import * as vehicleDetection from '../modules/vehicle-detection';
-import { offerTexts, OfferTexts } from '../src/services/subscription';
+import { plansSummary } from '../src/services/subscription';
 
 // Welcome (סעיף 6).
 export default function Welcome() {
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState<string | null>(null);
   /** המחיר מוצג כבר כאן, ולא רק אחרי שההורה מילא את כל הפרטים. */
-  const [offer, setOffer] = useState<OfferTexts | null>(null);
+  const [offer, setOffer] = useState<string | null>(null);
   useEffect(() => {
-    void vehicleDetection.getSubscriptionOffer().then((o) => setOffer(o ? offerTexts(o) : null));
+    void vehicleDetection.getSubscriptionPlans().then((plans) => setOffer(plansSummary(plans)));
   }, []);
 
   const check = useCallback((cancelledRef: { current: boolean }) => {
@@ -95,7 +95,7 @@ export default function Welcome() {
         </View>
       </View>
       <View style={styles.footer}>
-        {offer ? <Text style={styles.offer}>{`${offer.headline}. ${offer.terms}`}</Text> : null}
+        {offer ? <Text style={styles.offer}>{offer}</Text> : null}
         <Button title={t('מתחילים')} onPress={() => router.push('/disclaimer')} />
       </View>
     </SafeAreaView>

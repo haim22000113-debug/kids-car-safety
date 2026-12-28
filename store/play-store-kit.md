@@ -147,9 +147,12 @@ Little Shield is a safety alert app. Battery optimization delays the activity-re
 
 1. פרופיל תשלומים (Payments profile) וחשבון בנק. שים לב: הכתובת תוצג לציבור ב-Google Play.
 2. License testing: להוסיף את כל הבודקים. **בלי זה בודק שנרשם יחויב בכסף אמיתי.**
-3. Monetize ← Subscriptions ← Create subscription:
-   - Product ID: `little_shield_monthly` (בדיוק כך, אי אפשר לשנות אחר כך)
-   - Base plan: Auto-renewing, Monthly, והמחיר שבחרת.
-   - Offer על ה-base plan: New customer acquisition ← Never had this subscription ← שלב אחד, Free trial, חודש אחד.
-4. Activate ל-base plan **וגם** ל-offer.
+3. Monetize ← Subscriptions ← Create subscription. **מנוי אחד, עם שני מסלולים (base plans) בתוכו:**
+   - Product ID: `little_shield_monthly` (בדיוק כך, אי אפשר לשנות אחר כך. זה שם פנימי שהורים לא
+     רואים, והוא נכון גם למסלול השנתי). Name: `Little Shield`.
+   - Base plan ראשון: ID `monthly`, Auto-renewing, Monthly, **29.90 ₪**.
+   - Base plan שני: ID `yearly`, Auto-renewing, Yearly, **200 ₪**.
+   - **לכל אחד** מהשניים Offer: New customer acquisition ← Never had this subscription ← שלב אחד,
+     Free trial, חודש אחד. בלי זה במסלול השנתי, מי שבוחר שנתי משלם 200 ₪ מיד.
+4. Activate לשני ה-base plans **וגם** לשני ה-offers (ארבע הפעלות).
 5. בדף החנות לכתוב שהאפליקציה דורשת מנוי אחרי חודש ניסיון.

@@ -142,12 +142,12 @@ describe('ההגנה והמנוי', () => {
 });
 
 describe('מסך המנוי', () => {
-  const { offerTexts, parsePeriod, graceDateText, isSold } = require('../src/services/subscription');
+  const { planTexts, plansSummary, sortPlans, yearlySaving, planName, priceText, parsePeriod, graceDateText, isSold } = require('../src/services/subscription');
   const { __setLanguageForTests } = require('../src/i18n');
   afterEach(() => __setLanguageForTests('he'));
 
   it('חודש חינם ואז מחיר לחודש', () => {
-    expect(offerTexts({ price: '19.90 ₪', period: 'P1M', trial: 'P1M' })).toEqual({
+    expect(planTexts({ price: '19.90 ₪', period: 'P1M', trial: 'P1M' })).toEqual({
       headline: 'חודש ראשון בחינם',
       terms: 'אחר כך 19.90 ₪ בחודש. התשלום מתחיל לבד בסוף התקופה החינמית ומתחדש, עד שמבטלים.',
       button: 'התחל חודש חינם',
@@ -155,15 +155,42 @@ describe('מסך המנוי', () => {
   });
 
   it('מי שכבר ניצל את החודש החינמי לא רואה הבטחה לחינם', () => {
-    const texts = offerTexts({ price: '19.90 ₪', period: 'P1M', trial: '' });
+    const texts = planTexts({ price: '19.90 ₪', period: 'P1M', trial: '' });
     expect(texts.headline).toBe('19.90 ₪ בחודש');
     expect(Object.values(texts).join(' ')).not.toMatch(/חינם|חינמי/);
   });
 
   it('ניסיון שנקבע בימים או בשבועות מוצג בדיוק, לא כ"חודש"', () => {
-    expect(offerTexts({ price: 'x', period: 'P1M', trial: 'P30D' }).headline).toBe('מתחילים בחינם: 30 ימים');
-    expect(offerTexts({ price: 'x', period: 'P1M', trial: 'P4W2D' }).headline).toBe('מתחילים בחינם: 30 ימים');
-    expect(offerTexts({ price: 'x', period: 'P1Y', trial: 'P1M' }).terms).toContain('x בשנה');
+    expect(planTexts({ price: 'x', period: 'P1M', trial: 'P30D' }).headline).toBe('מתחילים בחינם: 30 ימים');
+    expect(planTexts({ price: 'x', period: 'P1M', trial: 'P4W2D' }).headline).toBe('מתחילים בחינם: 30 ימים');
+    expect(planTexts({ price: 'x', period: 'P1Y', trial: 'P1M' }).terms).toContain('x בשנה');
+  });
+
+  const month = { id: 'monthly', price: '29.90 ₪', amount: 29.9, period: 'P1M', trial: 'P1M' };
+  const year = { id: 'yearly', price: '200 ₪', amount: 200, period: 'P1Y', trial: 'P1M' };
+
+  it('שני מסלולים (החלטת הבעלים 28.12: 29.90 לחודש, 200 לשנה), החודשי ראשון', () => {
+    expect(sortPlans([year, month]).map((p: { id: string }) => p.id)).toEqual(['monthly', 'yearly']);
+    expect([month, year].map(planName)).toEqual(['חודשי', 'שנתי']);
+    expect([month, year].map(priceText)).toEqual(['29.90 ₪ בחודש', '200 ₪ בשנה']);
+    expect(planTexts(year).terms).toContain('אחר כך 200 ₪ בשנה');
+  });
+
+  it('החיסכון מחושב מהמחירים האמיתיים, מעוגל למטה, ולא מוצג כשאין', () => {
+    expect(yearlySaving([month, year])).toBe(44);
+    expect(yearlySaving([month])).toBeNull();
+    expect(yearlySaving([month, { ...year, amount: 358.8 }])).toBeNull();
+    expect(yearlySaving([month, { ...year, amount: 400 }])).toBeNull();
+    expect(yearlySaving([{ ...month, amount: 0 }, year])).toBeNull();
+  });
+
+  it('מסך הפתיחה: שני המחירים, וחודש חינם רק אם הוא בשני המסלולים', () => {
+    expect(plansSummary([year, month])).toBe(
+      'חודש ראשון בחינם. אחר כך 29.90 ₪ בחודש או 200 ₪ בשנה. התשלום מתחיל לבד בסוף התקופה החינמית ומתחדש, עד שמבטלים.'
+    );
+    expect(plansSummary([month, { ...year, trial: '' }])).toBe('29.90 ₪ בחודש או 200 ₪ בשנה. התשלום מתחדש לבד, עד שמבטלים.');
+    expect(plansSummary([year])).toContain('200 ₪ בשנה');
+    expect(plansSummary([])).toBeNull();
   });
 
   it('תקופות', () => {
@@ -178,7 +205,7 @@ describe('מסך המנוי', () => {
   it('התנאים כתובים בכל שפה, עם המחיר', () => {
     for (const lang of ['en', 'ru', 'ar']) {
       __setLanguageForTests(lang);
-      const texts = offerTexts({ price: '$5', period: 'P1M', trial: 'P1M' });
+      const texts = planTexts({ price: '$5', period: 'P1M', trial: 'P1M' });
       expect(texts.terms).toContain('$5');
       expect(Object.values(texts).join(' ')).not.toMatch(/[\u0590-\u05FF]/);
     }
