@@ -597,7 +597,9 @@ USE_FULL_SCREEN_INTENT באנדרואיד 14+), המעורר עדיין מתקש
 - **צבעים רק מ-`theme.colors`** (כולל גווני `*Soft` לרקעי מצב), צל מ-`theme.shadows`.
   רכיבים משותפים: `Card`/`IconBadge`/`ListRow` (`src/components/Card.tsx`), `ScreenIntro`,
   `Button` (primary / secondary / ghost / danger, עם `icon`).
-- **אייקון האפליקציה** מיוצר בקוד: `python3 scripts/generate-icon.py` (מגן לבן עם וי).
+- **אייקון האפליקציה** = "לוגו 8" שהבעלים בחר (27.12): טלפון, פעמון ומגן עם וי, על לבן. המקור
+  ב-`store/graphics/logo-source.png`, וכל הגדלים נוצרים ממנו ב-`python3 scripts/generate-icon.py`.
+  אייקון ההתראות נשאר מגן עם וי (אנדרואיד מציג שם צורה בצבע אחד בלבד).
   גם מסך הספירה הנייטיב (`CountdownActivity`) בצבעי העיצוב.
 - **איך רואים מסכים בלי טלפון:** `npm install --no-save react-native-web@~0.21.0
   @expo/metro-runtime@~57.0.0`, `npx expo export --platform web`, שרת סטטי, ו-Playwright
@@ -708,7 +710,7 @@ USE_FULL_SCREEN_INTENT באנדרואיד 14+), המעורר עדיין מתקש
   מתחת לשורת הגרסה ובראש מסך הרישיונות, בשפת האפליקציה + שורה באנגלית בכל שפה
   ("Created by Haim ben Shimon and Aron Shushan" — האיות של הבעלים). בלי אזכור של Claude.
   ברוסית ובערבית — תעתיק שלנו, לאישור הבעלים.
-  צליל האזעקה והאייקון מיוצרים בקוד (שלנו). טקסט אנגלי מיושר ב-`TEXT_LEFT` (הצד השמאלי בפועל, בכל שפה).
+  צליל האזעקה מיוצר בקוד (שלנו); הלוגו הוא תמונה שהבעלים סיפק (27.12). טקסט אנגלי מיושר ב-`TEXT_LEFT` (הצד השמאלי בפועל, בכל שפה).
 - **ערכת חנות מוכנה:** `store/play-store-kit.md` (שם, תיאורים, תשובות לטפסים, הודעת בודקים)
   ו-`store/graphics/` (אייקון 512, באנר 1024x500, 4 צילומי מסך עם כיתוב). צילומי המסך
   מתצוגת web עם `EXPO_PUBLIC_STORE_DEMO=1` (מציג "הגנה פעילה" רק ב-web) ואז

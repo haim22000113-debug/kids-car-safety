@@ -2,9 +2,12 @@
  * "מחק הכל" (27.12): נמחקו רק המשתמש והנסיעות. הצד הנייטיב המשיך לזהות
  * נסיעות עם העותק שלו של איש הקשר, והיה יכול להתקשר לאדם שכבר נמחק.
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createDefaultUser } from '../src/models';
 import { StorageKeys } from '../src/storage/storageKeys';
+
+// jest.resetModules() יוצר עותק חדש של האחסון המדומה. טוענים אותו מחדש לפני כל בדיקה,
+// אחרת הבדיקה כותבת לעותק ישן והאפליקציה מוחקת מהחדש - וזה נראה כאילו המחיקה נכשלה.
+let AsyncStorage: (typeof import('@react-native-async-storage/async-storage'))['default'];
 
 const mockOrder: string[] = [];
 let mockStopTracking: () => Promise<boolean> = async () => true;
@@ -43,11 +46,17 @@ async function fillStorage() {
   for (const key of Object.values(StorageKeys)) {
     if (key !== StorageKeys.USER) await AsyncStorage.setItem(key, JSON.stringify([1]));
   }
+  // המידע באמת נשמר במקום שממנו האפליקציה מוחקת, אחרת הבדיקות למטה לא בודקות כלום.
+  for (const key of Object.values(StorageKeys)) {
+    expect(await AsyncStorage.getItem(key)).not.toBeNull();
+  }
 }
 
 describe('מחק הכל', () => {
   beforeEach(async () => {
     jest.resetModules();
+    const storage = require('@react-native-async-storage/async-storage');
+    AsyncStorage = storage.default ?? storage;
     mockOrder.length = 0;
     mockStopTracking = async () => true;
     await AsyncStorage.clear();
