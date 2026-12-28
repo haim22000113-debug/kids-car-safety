@@ -11,6 +11,8 @@
 export type MissingPart = 'notifications' | 'location' | 'background' | 'motion';
 
 export interface ProtectionParts {
+  /** אין מנוי פעיל, וההגנה כבויה. */
+  locked?: boolean;
   /** ההורה כיבה את ההגנה בהגדרות. */
   turnedOff: boolean;
   notifications: boolean;
@@ -26,14 +28,16 @@ export interface ProtectionParts {
 export interface ProtectionStatus {
   /**
    * on - הכל פועל. partial - משהו עובד, אבל לא הכל. inactive - שום זיהוי לא
-   * פועל. off - ההורה כיבה.
+   * פועל. off - ההורה כיבה. locked - אין מנוי.
    */
-  level: 'on' | 'partial' | 'inactive' | 'off';
+  level: 'on' | 'partial' | 'inactive' | 'off' | 'locked';
   /** מה חסר, מהחשוב לפחות חשוב. */
   missing: MissingPart[];
 }
 
 export function getProtectionStatus(parts: ProtectionParts): ProtectionStatus {
+  // לפני הכל: בלי מנוי שום דבר אחר לא פועל, וזה מה שההורה צריך לדעת.
+  if (parts.locked) return { level: 'locked', missing: [] };
   if (parts.turnedOff) return { level: 'off', missing: [] };
 
   const missing: MissingPart[] = [];

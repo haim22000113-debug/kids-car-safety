@@ -91,6 +91,13 @@ object HealthCheck {
       onDone()
       return
     }
+    // קודם המנוי: אם ההגנה כבויה בגללו, אין טעם להתלונן גם על הרשאות.
+    Subscription.refresh(context, fromApp = false) {
+      if (Subscription.isLocked(context)) onDone() else checkPhone(context, onDone)
+    }
+  }
+
+  private fun checkPhone(context: Context, onDone: () -> Unit) {
     val problems = findProblems(context)
     if (problems.isNotEmpty()) {
       VehicleDetectionStore.appendHistory(context, "HEALTH_PROBLEM", problems.joinToString(" "))

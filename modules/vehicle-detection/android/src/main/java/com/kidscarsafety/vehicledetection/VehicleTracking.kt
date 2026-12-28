@@ -67,6 +67,11 @@ object VehicleTracking {
    * לא ניתנה - לא קריסה, פשוט אין מעקב.
    */
   fun start(context: Context, onResult: (Boolean, Throwable?) -> Unit) {
+    // המנוי נגמר, וההורה כבר הוזהר. כל דרכי ההדלקה (מסך הבית, אתחול, הבדיקה היומית) עוברות כאן.
+    if (Subscription.isLocked(context)) {
+      onResult(false, null)
+      return
+    }
     try {
       ActivityRecognition.getClient(context)
         .requestActivityTransitionUpdates(buildRequest(), pendingIntent(context))

@@ -86,6 +86,9 @@ TaskManager.defineTask(LOCATION_TASK, async ({ data, error }) => {
 
     // מקדם מעברים שתלויים רק בזמן שעבר. בהקשר רקע אין טיימר שירוץ.
     await tripStateService.tick();
+
+    // המנוי נגמר בזמן שהאפליקציה סגורה. בסוף, ורק כשאין נסיעה או אזהרה.
+    await protectionService.applySubscriptionLock();
   } catch (taskError) {
     // תקלה בריצה אחת לא עוצרת את הבאות - ונרשמת, כדי שנראה אותה ביומן.
     logLocationTaskFailure(taskError);

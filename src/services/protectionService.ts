@@ -13,6 +13,7 @@ import {
 } from '../notifications/notificationService';
 import { logEvent, TripEventName, loadPersistedEvents } from './eventLog';
 import { recordWarningShown } from './warningFeedback';
+import * as subscription from './subscription';
 
 /**
  * מדליק ומכבה את ההגנה האוטומטית, ומחבר את מכונת המצבים לעולם האמיתי:
@@ -322,6 +323,31 @@ const handlers: tripStateService.Handlers = {
 };
 
 /**
+ * המנוי נגמר (והצד הנייטיב כבר הזהיר את ההורה כמה ימים): מכבים גם את החלק של
+ * ה-JavaScript - מעקב המיקום ומכונת המצבים. ראה SubscriptionRules.kt.
+ *
+ * באמצע נסיעה או אזהרה לא נוגעים בכלום: האזהרה הזו עוד תגיע, והכיבוי יקרה
+ * בפעם הבאה. לא נוגעים גם בבחירה של ההורה ("הגנה אוטומטית" דלוקה) - כשהמנוי
+ * חוזר, ההגנה חוזרת.
+ */
+export async function applySubscriptionLock(): Promise<boolean> {
+  if (!vehicleDetection.getSubscription().locked || subscription.isTripInProgress()) return false;
+  tripStateService.stopEngine();
+  await locationService.stopTracking();
+  started = false;
+  return true;
+}
+
+async function isBlockedBySubscription(): Promise<boolean> {
+  // פתיחה ראשונה אחרי ההתקנה: עוד לא יודעים. שואלים לפני שמדליקים, אחרת הורה
+  // חדש היה מקבל הגנה שנכבית לו אחרי שבוע במקום לראות את מסך המנוי.
+  if (vehicleDetection.getSubscription().status === 'UNKNOWN') await subscription.refresh();
+  if (!vehicleDetection.getSubscription().locked) return false;
+  await applySubscriptionLock();
+  return true;
+}
+
+/**
  * מדליק את ההגנה. מחזיר תיאור של מה באמת הופעל, כדי שמסך הבית
  * יוכל להציג להורה מצב אמיתי ולא הבטחה.
  */
@@ -329,6 +355,8 @@ export async function startProtection(): Promise<{
   location: boolean;
   motion: boolean;
 }> {
+  if (await isBlockedBySubscription()) return { location: false, motion: false };
+
   tripStateService.setHandlers(handlers);
   tripStateService.setTickContext(motionTickContext);
   tripStateService.startEngine();
@@ -416,6 +444,7 @@ export async function ensureProtectionRunning(): Promise<void> {
   try {
     const user = await UserStorage.getUser();
     if (!user || !isAutoProtectionEnabled(user.settings)) return;
+    if (await isBlockedBySubscription()) return;
     const motionMissing =
       vehicleDetection.isSupported() && !vehicleDetection.isTracking() && (await vehicleDetection.hasPermission());
     if (!started || motionMissing) {

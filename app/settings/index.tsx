@@ -14,6 +14,9 @@ import { TextField } from '../../src/components/TextField';
 import { Button } from '../../src/components/Button';
 import { Card, ListRow } from '../../src/components/Card';
 import { CarBluetoothCard } from '../../src/components/CarBluetoothCard';
+import { SubscriptionCard } from '../../src/components/SubscriptionCard';
+import { isSold } from '../../src/services/subscription';
+import * as vehicleDetection from '../../modules/vehicle-detection';
 import { Icon } from '../../src/components/Icon';
 import { LoadingScreen } from '../../src/components/LoadingScreen';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
@@ -217,9 +220,13 @@ export default function Settings() {
   };
 
   const onResetData = () => {
+    // המחיקה כאן לא נוגעת בתשלום. בלי המשפט הזה הורה היה ממשיך לשלם בלי לדעת.
+    const billing = isSold(vehicleDetection.getSubscription())
+      ? `\n\n${t('שים לב: זה לא מבטל את המנוי. מבטלים אותו ב-Google Play, תחת "תשלומים ומינויים".')}`
+      : '';
     Alert.alert(
       t('איפוס נתונים'),
-      t('פעולה זו תמחק לצמיתות את כל הנתונים שלך (משתמש, ילדים, אנשי קשר, היסטוריית נסיעות), וההגנה תיפסק עד שתגדיר אותה מחדש. להמשיך?'),
+      t('פעולה זו תמחק לצמיתות את כל הנתונים שלך (משתמש, ילדים, אנשי קשר, היסטוריית נסיעות), וההגנה תיפסק עד שתגדיר אותה מחדש. להמשיך?') + billing,
       [
         { text: t('ביטול'), style: 'cancel' },
         {
@@ -271,6 +278,7 @@ export default function Settings() {
 
   const onTestAction = (action: TestAction) => {
     if (action === 'permissions') router.push('/permissions');
+    else if (action === 'subscribe') router.push('/subscribe');
     else if (action === 'emergencyContact') router.push('/settings/emergency-contact');
     else if (action === 'notificationSettings') void Linking.openSettings();
     // 'settings' - המתג "הגנה אוטומטית" נמצא באותו מסך, ממש מתחת.
@@ -293,6 +301,8 @@ export default function Settings() {
             </Pressable>
           </View>
         ) : null}
+
+        <SubscriptionCard />
 
         <Card title={t('הגנה')} icon="shield-checkmark">
           <View style={styles.switchRow}>

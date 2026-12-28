@@ -16,6 +16,7 @@ const mockScheduleEscalation = jest.fn();
 let mockLastAckAt = 0;
 let mockPending: { type: string; at: number; enteredAt: number } | null = null;
 jest.mock('../modules/vehicle-detection', () => ({
+  getSubscription: () => ({ status: 'NOT_SOLD', locked: false, graceUntil: 0 }),
   getLastAckAt: () => mockLastAckAt,
   cancelEscalation: () => mockCancelEscalation(),
   configureEscalation: jest.fn(),

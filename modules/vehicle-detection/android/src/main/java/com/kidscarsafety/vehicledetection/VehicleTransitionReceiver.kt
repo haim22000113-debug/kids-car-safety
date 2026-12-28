@@ -57,6 +57,8 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
     val result = ActivityTransitionResult.extractResult(intent) ?: return
     // ההורה מחק את כל הנתונים, והרישום מול גוגל עוד לא בוטל. ראה eraseAll.
     if (VehicleDetectionStore.isErased(context)) return
+    // המנוי נגמר והרישום מול גוגל עוד לא בוטל. ההורה כבר הוזהר וקיבל הודעה שההגנה כבויה.
+    if (Subscription.isLocked(context)) return
 
     // לפי סדר ההתרחשות, לא לפי הסדר שגוגל שלחה. בדיקת שטח (24.11): כניסה
     // ויציאה הגיעו באותה הודעה, והיציאה טופלה ראשונה.

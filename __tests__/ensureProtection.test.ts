@@ -7,6 +7,7 @@ const mockStartMotion = jest.fn(async () => true);
 let mockTracking = false;
 let mockPermission = true;
 jest.mock('../modules/vehicle-detection', () => ({
+  getSubscription: () => ({ status: 'NOT_SOLD', locked: false, graceUntil: 0 }),
   isSupported: () => true,
   isTracking: () => mockTracking,
   hasPermission: async () => mockPermission,

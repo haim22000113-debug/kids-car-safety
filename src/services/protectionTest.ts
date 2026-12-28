@@ -17,7 +17,7 @@ import { t } from '../i18n';
  * לבדוק אותה בלי טלפון.
  */
 
-export type TestAction = 'permissions' | 'notificationSettings' | 'settings' | 'emergencyContact';
+export type TestAction = 'permissions' | 'notificationSettings' | 'settings' | 'emergencyContact' | 'subscribe';
 
 export interface TestItem {
   ok: boolean;
@@ -35,13 +35,17 @@ export interface TestInput {
   battery: boolean;
   exactAlarm: boolean;
   protectionOn: boolean;
+  /** אין מנוי, וההגנה כבויה. */
+  locked?: boolean;
   hasContact: boolean;
 }
 
 export function buildTestReport(input: TestInput): TestItem[] {
   const items: TestItem[] = [];
 
-  if (!input.protectionOn) {
+  if (input.locked) {
+    items.push({ ok: false, text: t('אין מנוי פעיל, וההגנה כבויה.'), action: 'subscribe' });
+  } else if (!input.protectionOn) {
     items.push({ ok: false, text: t('ההגנה האוטומטית כבויה בהגדרות.'), action: 'settings' });
   }
   if (!input.notifications || input.alarm?.notificationsEnabled === false) {
@@ -114,6 +118,7 @@ export async function runProtectionTest(): Promise<TestItem[]> {
     motion: await vehicleDetection.hasPermission(),
     battery: vehicleDetection.isIgnoringBatteryOptimizations(),
     exactAlarm: Platform.OS !== 'android' || vehicleDetection.canScheduleExactAlarms(),
+    locked: vehicleDetection.getSubscription().locked,
     protectionOn: user ? isAutoProtectionEnabled(user.settings) : true,
     hasContact: !!user?.emergencyContact?.phone,
   });

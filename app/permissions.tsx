@@ -161,7 +161,13 @@ export default function Permissions() {
   const isSamsung = (Device.manufacturer ?? '').toLowerCase().includes('samsung');
   const isAndroid = Platform.OS === 'android';
 
-  const done = () => router.replace(fromOnboarding ? '/home' : '/settings');
+  const done = () => {
+    if (!fromOnboarding) return router.replace('/settings');
+    if (vehicleDetection.getSubscription().locked) {
+      return router.replace({ pathname: '/subscribe', params: { fromOnboarding: '1' } });
+    }
+    return router.replace('/home');
+  };
 
   /**
    * כל ההרשאות כרשימה אחת, לשני התצוגות: הרשימה (מההגדרות) והמסלול
@@ -348,6 +354,7 @@ function PermissionWizard({
   const [testing, setTesting] = useState(false);
   const [testItems, setTestItems] = useState<TestItem[] | null>(null);
   const index = currentStepIndex(steps, skipped);
+  const needsSubscription = vehicleDetection.getSubscription().locked;
 
   if (index === -1) {
     const missing = steps.filter((s) => !s.granted);
@@ -373,7 +380,11 @@ function PermissionWizard({
           <View style={styles.wizardGap} />
           <Text style={styles.title}>{allGood ? t('הכל מוכן!') : t('כמעט מוכן')}</Text>
           {allGood ? (
-            <Text style={styles.wizardBody}>{t('ההגנה האוטומטית פעילה. אין צורך להפעיל נסיעה בכל פעם.')}</Text>
+            <Text style={styles.wizardBody}>
+              {needsSubscription
+                ? t('נשאר רק להפעיל את המנוי, וההגנה תתחיל לפעול.')
+                : t('ההגנה האוטומטית פעילה. אין צורך להפעיל נסיעה בכל פעם.')}
+            </Text>
           ) : (
             <>
               <Text style={styles.wizardBody}>
@@ -404,7 +415,7 @@ function PermissionWizard({
           </View>
         </ScrollView>
         <View style={styles.footer}>
-          <Button title={t('סיום')} onPress={onDone} />
+          <Button title={needsSubscription ? t('המשך') : t('סיום')} onPress={onDone} />
         </View>
       </SafeAreaView>
     );

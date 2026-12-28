@@ -21,6 +21,7 @@ import {
 // לאירוע רקע והמשימה לא רשומה - האירוע פשוט הולך לאיבוד.
 import '../src/services/backgroundTasks';
 import * as protectionService from '../src/services/protectionService';
+import * as subscription from '../src/services/subscription';
 
 /**
  * לחיצה על התראה מעבירה למסך הרלוונטי (סעיף 14). התראות של תחילת נסיעה
@@ -61,6 +62,17 @@ async function confirmFromNotification(data: Record<string, unknown> | undefined
     return;
   }
   await protectionService.acknowledgeWarning();
+}
+
+/**
+ * מדליק את ההגנה מיד לפי מה שידוע, ובודק שוב אחרי שגוגל עונה על המנוי (עד 8
+ * שניות בלי רשת - ההגנה לא מחכה לזה).
+ */
+async function ensureProtection(): Promise<void> {
+  const answer = subscription.refresh();
+  await protectionService.ensureProtectionRunning();
+  await answer;
+  await protectionService.ensureProtectionRunning();
 }
 
 export default function RootLayout() {
@@ -132,12 +144,14 @@ export default function RootLayout() {
     // 2. רק אחר כך קוראים את מה שהמודול הנייטיב רשם בזמן שלא היינו.
     //    הוא צריך להגיע למכונה שכבר יודעת מה היה המצב, אחרת האירוע
     //    ייפול על מצב IDLE ריק וייעלם.
-    void protectionService.restoreAfterRestart().then(() => protectionService.ensureProtectionRunning());
+    void protectionService.restoreAfterRestart()
+      // המנוי נבדק אחרי שהמצב נטען: כך יודעים אם ההורה באמצע נסיעה או אזהרה.
+      .then(ensureProtection);
 
     // כל חזרה לאפליקציה: מוודאים שההגנה באמת רצה (למשל אחרי שההורה אישר
     // הרשאה בהגדרות המערכת). ראה ensureProtectionRunning.
     const appStateSub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void protectionService.ensureProtectionRunning();
+      if (state === 'active') void ensureProtection();
     });
 
     // התראה שמגיעה בזמן שהאפליקציה פתוחה - לצורכי אנליטיקס בלבד.

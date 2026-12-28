@@ -51,7 +51,32 @@ interface VehicleDetectionNativeModule extends NativeModule {
   isAppLanguageChosen(): boolean;
   setAppLanguage(language: string): boolean;
   restartApp(): void;
+  getSubscription(): SubscriptionState;
+  refreshSubscription(busyInApp: boolean): Promise<SubscriptionState>;
+  getSubscriptionOffer(): Promise<SubscriptionOffer | null>;
+  buySubscription(): Promise<PurchaseResult>;
 }
+
+/** מצב המנוי. ההסבר על כל מצב והכללים: SubscriptionRules.kt. */
+export interface SubscriptionState {
+  status: 'UNKNOWN' | 'NOT_SOLD' | 'ACTIVE' | 'ENDING' | 'PENDING' | 'NONE';
+  /** אין מנוי וההגנה כבויה. */
+  locked: boolean;
+  /** אין מנוי, וההגנה ממשיכה עד הזמן הזה (מילישניות). 0 = לא בתקופה כזו. */
+  graceUntil: number;
+}
+
+/** מה שגוגל מציעה להורה הזה. נקבע ב-Play Console, לא בקוד. */
+export interface SubscriptionOffer {
+  /** המחיר הרגיל, מעוצב במטבע של ההורה. */
+  price: string;
+  /** כל כמה זמן משלמים, בתקן ISO 8601: P1M = חודש. */
+  period: string;
+  /** אורך הניסיון החינמי באותו תקן. ריק = אין (או שההורה כבר ניצל אותו). */
+  trial: string;
+}
+
+export type PurchaseResult = 'ACTIVE' | 'PENDING' | 'CANCELLED' | 'ERROR';
 
 /** מכשיר בלוטות' (הרכב). הכתובת נשמרת רק בטלפון. */
 export interface CarDevice {
@@ -371,5 +396,43 @@ export function restartApp(): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** בלי המודול (אייפון, web) אין מנוי, והכל פתוח. */
+const NO_SUBSCRIPTION: SubscriptionState = { status: 'NOT_SOLD', locked: false, graceUntil: 0 };
+
+/** המצב השמור בטלפון, מיד ובלי לשאול את גוגל. */
+export function getSubscription(): SubscriptionState {
+  if (!isSupported()) return NO_SUBSCRIPTION;
+  return safe(() => native!.getSubscription(), NO_SUBSCRIPTION);
+}
+
+/** שואל את גוגל. בלי רשת מחזיר את המצב השמור (אחרי 8 שניות לכל היותר). */
+export async function refreshSubscription(busyInApp: boolean): Promise<SubscriptionState> {
+  if (!isSupported()) return NO_SUBSCRIPTION;
+  try {
+    return await native!.refreshSubscription(busyInApp);
+  } catch {
+    return getSubscription();
+  }
+}
+
+export async function getSubscriptionOffer(): Promise<SubscriptionOffer | null> {
+  if (!isSupported()) return null;
+  try {
+    return await native!.getSubscriptionOffer();
+  } catch {
+    return null;
+  }
+}
+
+/** פותח את חלון התשלום של גוגל. */
+export async function buySubscription(): Promise<PurchaseResult> {
+  if (!isSupported()) return 'ERROR';
+  try {
+    return await native!.buySubscription();
+  } catch {
+    return 'ERROR';
   }
 }

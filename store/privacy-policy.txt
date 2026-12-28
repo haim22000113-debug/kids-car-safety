@@ -1,6 +1,6 @@
 מדיניות פרטיות - Little Shield
 
-עודכן לאחרונה: 9 בדצמבר 2026
+עודכן לאחרונה: 28 בדצמבר 2026
 
 בקצרה: כל המידע שאתם מזינים לאפליקציה, וכל נתוני המיקום והתנועה, נשמרים בטלפון שלכם בלבד. לאפליקציה אין שרת, אין חשבון משתמש, ואין שום שליחה של מידע אלינו או לצד שלישי.
 
@@ -22,11 +22,13 @@ Little Shield עוזרת להורים לזכור לבדוק שכל הילדים 
 
 • הרכב בבלוטות' (רשות) - אם בחרתם את הרכב, נשמרים שמו וכתובת הבלוטות' שלו, בטלפון בלבד, כדי לדעת מתי הטלפון מתנתק מהרכב. האפליקציה לא סורקת ולא מתחברת לשום מכשיר.
 
+• המנוי (אם יש) - התשלום מתבצע ב-Google Play, לפי מדיניות הפרטיות של Google. אנחנו לא מקבלים פרטי תשלום. האפליקציה רק שואלת את Google Play אם יש מנוי פעיל, ושומרת את התשובה בטלפון.
+
 • היסטוריית נסיעות ויומן אבחון - זמנים וסוגי אירועים, בלי מיקומים. נשמרים בטלפון בלבד.
 
 שיתוף מידע
 
-האפליקציה לא שולחת שום מידע לשום מקום, ואינה משתמשת בשירותי פרסום או אנליטיקס. המקרים היחידים שבהם מידע יוצא מהטלפון הם פעולות שלכם או שיחה שביקשתם:
+חוץ מבדיקת המנוי מול Google Play, האפליקציה לא שולחת שום מידע לשום מקום, ואינה משתמשת בשירותי פרסום או אנליטיקס. המקרים היחידים שבהם מידע יוצא מהטלפון הם פעולות שלכם או שיחה שביקשתם:
 
 • שיחה לאיש הקשר - אם הגדרתם איש קשר ולא אישרתם שראיתם את האזהרות, הטלפון מתקשר אליו דרך חברת הסלולר שלכם, כמו כל שיחה רגילה.
 
@@ -62,7 +64,7 @@ Little Shield עוזרת להורים לזכור לבדוק שכל הילדים 
 
 Privacy Policy - Little Shield
 
-Last updated: December 9, 2026
+Last updated: December 28, 2026
 
 In short: everything you enter into the app, and all location and motion data, stays on your phone only. The app has no server and no user account, and sends no data to us or to any third party.
 
@@ -78,11 +80,13 @@ What is stored
 
 • Your car's Bluetooth (optional): if you choose your car, its name and Bluetooth address are stored on the phone only, to notice when the phone disconnects from it. The app does not scan for or connect to any device.
 
+• Your subscription (if any): payment is handled by Google Play under Google's privacy policy. We never receive payment details. The app only asks Google Play whether there is an active subscription, and keeps the answer on the phone.
+
 • Trip history and a diagnostics log: times and event types, no locations. On the phone only.
 
 Sharing
 
-The app sends no data anywhere and uses no advertising or analytics services. Data leaves the phone only through your own actions: a call to your emergency contact (placed through your carrier, like any call), or the "share log" button, which sends the diagnostics log only to the recipient you choose.
+Apart from checking the subscription with Google Play, the app sends no data anywhere, and uses no advertising or analytics services. Data leaves the phone only through your own actions: a call to your emergency contact (placed through your carrier, like any call), or the "share log" button, which sends the diagnostics log only to the recipient you choose.
 
 Deleting data
 

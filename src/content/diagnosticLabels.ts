@@ -90,6 +90,10 @@ export const NATIVE_LABELS: Record<string, string> = {
   LOW_BATTERY: 'סוללה חלשה בתחילת נסיעה, נשלחה התראה',
   CALL_NO_SIGNAL: 'אין קליטה, השיחה לא יצאה. ניסיון נוסף בעוד דקה',
   CALL_GAVE_UP: 'אין קליטה כבר רבע שעה, ניסיון אחרון',
+  SUB_STATUS: 'מנוי',
+  SUB_WARNED: 'אין מנוי, ההורה הוזהר שההגנה עומדת להיכבות',
+  SUB_LOCKED: 'אין מנוי: ההגנה נכבתה',
+  SUB_BACK: 'המנוי חזר: ההגנה הופעלה שוב',
 };
 
 /** איחור שמעליו דיווח של גוגל הוא כמעט בוודאות דיווח ישן שחזר, לא זיהוי חדש. */
@@ -105,6 +109,13 @@ const WHOLE_DETAILS: Record<string, string> = {
   BOOT_COMPLETED: 'הטלפון הופעל',
   LOCKED_BOOT_COMPLETED: 'הטלפון הופעל (נעול)',
   MY_PACKAGE_REPLACED: 'האפליקציה עודכנה',
+  // מצבי המנוי (SUB_STATUS). ראה SubscriptionRules.kt.
+  UNKNOWN: 'לא ידוע',
+  NOT_SOLD: 'לא הוגדר ב-Play Console',
+  ACTIVE: 'פעיל',
+  ENDING: 'בוטל, פעיל עד סוף התקופה',
+  PENDING: 'התשלום עוד לא הושלם',
+  NONE: 'אין',
 };
 
 /** מילים בודדות בתוך פרטים. */
@@ -175,6 +186,7 @@ export function translateDetail(detail: string): string {
     .replace(/\bcall_in=(-?\d+)s\b/g, 'שיחה בעוד $1 שניות')
     .replace(/\btry=(\d+)\b/g, 'ניסיון $1')
     .replace(/\blevel=(\d+)\b/g, 'סוללה $1%')
+    .replace(/\bday=(\d+)\b/g, 'יום $1')
     .replace(/\bafter=(\d+)s\b/g, 'אחרי $1 שניות של חיבור')
     .replace(/\bfrom=(\d+)\/(\d+)\b/g, 'היה $1 מתוך $2')
     .replace(WORD_PATTERN, (word) => WORDS[word] ?? word);

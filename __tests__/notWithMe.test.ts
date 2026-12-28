@@ -22,6 +22,7 @@ const mockSetSuppression = jest.fn();
 let mockPending: { type: string; at: number; enteredAt: number } | null = null;
 let mockSuppressionUsed = false;
 jest.mock('../modules/vehicle-detection', () => ({
+  getSubscription: () => ({ status: 'NOT_SOLD', locked: false, graceUntil: 0 }),
   getLastAckAt: () => 0,
   cancelEscalation: () => mockCancelEscalation(),
   configureEscalation: jest.fn(),

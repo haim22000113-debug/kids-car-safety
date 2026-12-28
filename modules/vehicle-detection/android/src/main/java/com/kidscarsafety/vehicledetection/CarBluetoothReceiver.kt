@@ -44,6 +44,7 @@ class CarBluetoothReceiver : BroadcastReceiver() {
     } ?: return
     if (!VehicleDetectionStore.isCarDevice(context, address)) return
     if (!VehicleDetectionStore.isProtectionWanted(context)) return
+    if (Subscription.isLocked(context)) return
 
     val now = System.currentTimeMillis()
     if (action == BluetoothDevice.ACTION_ACL_CONNECTED) {

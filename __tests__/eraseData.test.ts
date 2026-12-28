@@ -9,6 +9,7 @@ import { StorageKeys } from '../src/storage/storageKeys';
 const mockOrder: string[] = [];
 let mockStopTracking: () => Promise<boolean> = async () => true;
 jest.mock('../modules/vehicle-detection', () => ({
+  getSubscription: () => ({ status: 'NOT_SOLD', locked: false, graceUntil: 0 }),
   isSupported: () => true,
   eraseAll: () => mockOrder.push('eraseNative'),
   stopTracking: () => {

@@ -27,6 +27,11 @@ class VehicleDetectionModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
+  private fun subscriptionMap(): Map<String, Any> {
+    val s = Subscription.state(context)
+    return mapOf("status" to s.status, "locked" to s.locked, "graceUntil" to s.graceUntil.toDouble())
+  }
+
   override fun definition() = ModuleDefinition {
     Name("VehicleDetection")
 
@@ -153,6 +158,29 @@ class VehicleDetectionModule : Module() {
     Function("eraseAll") {
       HealthCheck.cancel(context)
       EscalationScheduler.eraseAll(context)
+    }
+
+    // ---------- מנוי ----------
+
+    /** המצב השמור, בלי לשאול את גוגל. ראה SubscriptionRules. */
+    Function("getSubscription") { subscriptionMap() }
+
+    /** שואל את החנות ומחזיר את המצב המעודכן. בלי רשת - המצב השמור, אחרי 8 שניות לכל היותר. */
+    AsyncFunction("refreshSubscription") { busyInApp: Boolean, promise: Promise ->
+      Subscription.refresh(context, fromApp = true, busyInApp = busyInApp) { promise.resolve(subscriptionMap()) }
+    }
+
+    AsyncFunction("getSubscriptionOffer") { promise: Promise ->
+      Subscription.offer(context) { offer -> promise.resolve(offer) }
+    }
+
+    AsyncFunction("buySubscription") { promise: Promise ->
+      val activity = appContext.currentActivity
+      if (activity == null) {
+        promise.resolve(SubscriptionRules.ERROR)
+      } else {
+        Subscription.buy(activity) { result -> promise.resolve(result) }
+      }
     }
 
     Function("setLowBatteryPercent") { percent: Double ->

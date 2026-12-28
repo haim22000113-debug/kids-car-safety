@@ -48,4 +48,9 @@ describe('מצב ההגנה במסך הבית', () => {
   it('ההורה כיבה בהגדרות - כבויה, בלי תלונות', () => {
     expect(getProtectionStatus({ ...all, turnedOff: true, notifications: false })).toEqual({ level: 'off', missing: [] });
   });
+
+  it('אין מנוי - כבויה, לפני כל דבר אחר', () => {
+    expect(getProtectionStatus({ ...all, locked: true })).toEqual({ level: 'locked', missing: [] });
+    expect(getProtectionStatus({ ...all, locked: true, turnedOff: true, notifications: false }).level).toBe('locked');
+  });
 });

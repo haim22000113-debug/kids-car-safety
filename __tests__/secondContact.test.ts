@@ -10,6 +10,7 @@ import { createDefaultUser, isSamePhone, EmergencyContact } from '../src/models'
 
 const mockSecond = jest.fn();
 jest.mock('../modules/vehicle-detection', () => ({
+  getSubscription: () => ({ status: 'NOT_SOLD', locked: false, graceUntil: 0 }),
   isSupported: () => true,
   configureEscalation: jest.fn(),
   setSecondContact: (name: string, phone: string) => mockSecond(name, phone),

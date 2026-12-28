@@ -66,4 +66,13 @@ dependencies {
   // I18nUtil (כיוון ימין/שמאל לפי שפת האפליקציה) ו-ReactHost.reload (מעבר שפה).
   // בלי גרסה: תוסף הבנייה של React Native קובע אותה, כמו ב-expo-localization.
   implementation 'com.facebook.react:react-android'
+
+  /**
+   * תשלומים של Google Play (המנוי). ראה Subscription.kt.
+   *
+   * 8.0.0 בכוונה, ולא 9: גרסה חדשה עלולה להיות מקומפלת עם Kotlin חדש מזה של
+   * Expo, ואז הבנייה נופלת (ראה play-services-location למעלה). גוגל מקבלת את
+   * גרסה 8 באפליקציות חדשות ובעדכונים עד 31.8.2027. לשדרג לפני זה.
+   */
+  implementation 'com.android.billingclient:billing:8.0.0'
 }

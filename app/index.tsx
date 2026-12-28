@@ -12,11 +12,18 @@ import { IconBadge } from '../src/components/Card';
 import { UserStorage, DisclaimerStorage } from '../src/storage';
 import { isLanguageChosen } from '../src/i18n';
 import { t } from '../src/i18n';
+import * as vehicleDetection from '../modules/vehicle-detection';
+import { offerTexts, OfferTexts } from '../src/services/subscription';
 
 // Welcome (סעיף 6).
 export default function Welcome() {
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** המחיר מוצג כבר כאן, ולא רק אחרי שההורה מילא את כל הפרטים. */
+  const [offer, setOffer] = useState<OfferTexts | null>(null);
+  useEffect(() => {
+    void vehicleDetection.getSubscriptionOffer().then((o) => setOffer(o ? offerTexts(o) : null));
+  }, []);
 
   const check = useCallback((cancelledRef: { current: boolean }) => {
     setChecking(true);
@@ -88,6 +95,7 @@ export default function Welcome() {
         </View>
       </View>
       <View style={styles.footer}>
+        {offer ? <Text style={styles.offer}>{`${offer.headline}. ${offer.terms}`}</Text> : null}
         <Button title={t('מתחילים')} onPress={() => router.push('/disclaimer')} />
       </View>
     </SafeAreaView>
@@ -156,5 +164,13 @@ const styles = StyleSheet.create({
   },
   footer: {
     padding: theme.spacing.lg,
+  },
+  offer: {
+    fontSize: theme.typography.caption,
+    fontFamily: theme.fonts.regular,
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 19,
+    marginBottom: theme.spacing.md,
   },
 });

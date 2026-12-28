@@ -29,6 +29,7 @@ import { IconBadge } from '../src/components/Card';
 import { getWarningToAskAbout } from '../src/services/warningFeedback';
 import { getProtectionStatus, MissingPart } from '../src/services/protectionStatus';
 import * as locationService from '../src/services/locationService';
+import * as subscription from '../src/services/subscription';
 import { t } from '../src/i18n';
 
 /** שמות הילדים שההורה בחר לנסיעה. ריק אם סימן "הילדים לא איתי". */
@@ -100,6 +101,7 @@ export default function Home() {
   /** האם האפליקציה פטורה מחיסכון סוללה. ראה permissions.tsx. */
   const [batteryOk, setBatteryOk] = useState(true);
   /** אזהרה מהשעות האחרונות שעוד לא ענו עליה "הייתה במקום?". */
+  const [access, setAccess] = useState(vehicleDetection.getSubscription());
   const [feedbackWarningAt, setFeedbackWarningAt] = useState<number | null>(null);
 
   const load = useCallback(async () => {
@@ -167,11 +169,21 @@ export default function Home() {
     }
   }, []);
 
+  /** שואל את גוגל על המנוי. רק אם ההגנה נכבתה או חזרה - טוענים את המסך מחדש. */
+  const checkSubscription = useCallback(async () => {
+    const wasLocked = vehicleDetection.getSubscription().locked;
+    const next = await subscription.refresh();
+    setAccess(next);
+    if (next.locked !== wasLocked) void load();
+  }, [load]);
+
   useFocusEffect(
     useCallback(() => {
+      setAccess(vehicleDetection.getSubscription());
+      void checkSubscription();
       setGreetingVariant((prev) => pickDifferent(GREETING_VARIANTS, prev, Math.random()));
       load();
-    }, [load])
+    }, [load, checkSubscription])
   );
 
   /**
@@ -184,6 +196,7 @@ export default function Home() {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
+      void checkSubscription();
       if (allOk.current) {
         readPhoneState()
           .then(setPhone)
@@ -193,7 +206,7 @@ export default function Home() {
       }
     });
     return () => sub.remove();
-  }, [load]);
+  }, [load, checkSubscription]);
 
   const onStartTrip = async () => {
     if (!user || startLock.current) return;
@@ -294,6 +307,7 @@ export default function Home() {
   const notWithMeLabel = user.settings.childrenNotWithMe.scope === 'day' ? t('היום') : t('בנסיעה הבאה');
 
   const { level, missing } = getProtectionStatus({
+    locked: access.locked,
     turnedOff: protectionOff,
     location: protection.location,
     notifications: phone?.notifications ?? false,
@@ -302,7 +316,7 @@ export default function Home() {
     motion: phone?.motion ?? false,
   });
   allOk.current = level === 'on';
-  const checking = !protectionOff && phone === null;
+  const checking = !access.locked && !protectionOff && phone === null;
 
   /** כרטיס ההגנה: כל מצב בצבע ובאייקון משלו. ירוק רק כשהכל באמת פועל. */
   const status = {
@@ -336,7 +350,26 @@ export default function Home() {
       fg: theme.colors.textSecondary,
       bg: theme.colors.surfaceMuted,
     },
+    locked: {
+      icon: 'shield-outline' as const,
+      title: t('ההגנה כבויה'),
+      body: t('אין מנוי פעיל, ולכן לא יגיעו אליך אזהרות אחרי נסיעה.'),
+      fg: theme.colors.danger,
+      bg: theme.colors.dangerSoft,
+    },
   }[level];
+  /** מה הכפתור בכרטיס עושה, לפי מה שחסר. */
+  const fix = {
+    path: level === 'locked' ? ('/subscribe' as const) : level === 'off' ? ('/settings' as const) : ('/permissions' as const),
+    label:
+      level === 'locked'
+        ? t('הפעל מנוי')
+        : level === 'off'
+          ? t('הפעל מחדש')
+          : level === 'partial'
+            ? t('תקן עכשיו')
+            : t('הגדר הרשאות'),
+  };
   const needsAction = !!pendingTrip || autoNeedsAttention;
 
   return (
@@ -376,14 +409,30 @@ export default function Home() {
             {level !== 'on' ? (
               <Pressable
                 style={({ pressed }) => [styles.statusAction, { backgroundColor: status.bg }, pressed && styles.pressed]}
-                onPress={() => router.push(level === 'off' ? '/settings' : '/permissions')}
+                onPress={() => router.push(fix.path)}
                 accessibilityRole="button"
-                accessibilityLabel={level === 'off' ? t('הפעל הגנה אוטומטית') : t('הגדר הרשאות')}
+                accessibilityLabel={fix.label}
               >
                 <Text style={[styles.statusActionText, { color: status.fg }]}>
-                  {level === 'off' ? t('הפעל מחדש') : level === 'partial' ? t('תקן עכשיו') : t('הגדר הרשאות')}
+                  {fix.label}
                 </Text>
                 <Icon name={ICON_FORWARD} size={16} color={status.fg} />
+              </Pressable>
+            ) : null}
+            {!access.locked && (access.graceUntil > 0 || access.status === 'ENDING') ? (
+              // ההגנה אף פעם לא נכבית בשקט: כל עוד היא פועלת בלי מנוי מתחדש, זה כתוב כאן.
+              <Pressable
+                style={({ pressed }) => [styles.batteryRow, pressed && styles.pressed]}
+                onPress={() => router.push('/subscribe')}
+                accessibilityRole="button"
+              >
+                <Icon name="time-outline" size={18} color={theme.colors.warning} />
+                <Text style={styles.batteryText}>
+                  {access.graceUntil > 0
+                    ? t('אין מנוי פעיל. ההגנה תיכבה ב-{date}.', { date: subscription.graceDateText(access.graceUntil) })
+                    : t('ביטלת את המנוי. ההגנה תיכבה אחרי סוף התקופה.')}
+                </Text>
+                <Text style={styles.batteryFix}>{access.graceUntil > 0 ? t('הפעל מנוי') : t('פרטים')}</Text>
               </Pressable>
             ) : null}
             {protection.location && !batteryOk ? (
@@ -428,7 +477,7 @@ export default function Home() {
               <Text style={styles.pendingButtonText}>{t('אשר עכשיו')}</Text>
             </View>
           </Pressable>
-        ) : (
+        ) : access.locked && !activeTrip ? null : (
           <View style={[styles.tripChip, activeTrip ? styles.tripChipActive : null]}>
             <Icon
               name={activeTrip ? 'car-sport' : 'car-outline'}
@@ -501,21 +550,26 @@ export default function Home() {
 
       <View style={styles.footer}>
         <Button
-          title={activeTrip ? t('המשך נסיעה פעילה') : t('התחל נסיעה')}
-          icon="car-sport"
+          title={activeTrip ? t('המשך נסיעה פעילה') : access.locked ? t('הפעל מנוי') : t('התחל נסיעה')}
+          icon={access.locked && !activeTrip ? 'shield-checkmark' : 'car-sport'}
           loading={starting}
           onPress={
-            activeTrip
+            // נסיעה ידנית שכבר התחילה תמיד אפשר לסיים, גם אם המנוי נגמר באמצע.
+            access.locked && !activeTrip
+              ? () => router.push('/subscribe')
+              : activeTrip
               ? () => router.navigate({ pathname: '/trip/active', params: { tripId: activeTrip.id } })
               : onStartTrip
           }
         />
-        <Button
-          title={t('הילדים לא איתי')}
-          variant="ghost"
-          onPress={() => setNotWithMeVisible(true)}
-          style={styles.secondaryButton}
-        />
+        {access.locked ? null : (
+          <Button
+            title={t('הילדים לא איתי')}
+            variant="ghost"
+            onPress={() => setNotWithMeVisible(true)}
+            style={styles.secondaryButton}
+          />
+        )}
       </View>
 
       <Modal
