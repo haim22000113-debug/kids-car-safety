@@ -17,6 +17,9 @@ import { getTripActiveReminderMinutes } from '../../src/notifications/reminderLo
 import { cancelAllNotifications } from '../../src/notifications/notificationService';
 import * as protectionService from '../../src/services/protectionService';
 import { runProtectionTest, TestItem, TestAction } from '../../src/services/protectionTest';
+import { AddressForm, g, t, useAddressForm } from '../../src/content/addressForm';
+import { AddressFormPicker } from '../../src/components/AddressFormPicker';
+import { changeAddressForm } from '../../src/services/addressFormService';
 import {
   DISCLAIMER_INTRO,
   DISCLAIMER_POINTS,
@@ -57,6 +60,15 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  const addressForm = useAddressForm();
+
+  /** חל מיד, בלי "שמור שינויים": גם הקול של האזעקה הבאה מתחלף. */
+  const onAddressForm = async (form: AddressForm) => {
+    await changeAddressForm(form);
+    const u = await UserStorage.getUser();
+    if (u) setUser(u);
+  };
+
   const load = useCallback(() => {
     setLoadError(null);
     UserStorage.getUser()
@@ -77,7 +89,7 @@ export default function Settings() {
       })
       .catch(() => {
         // סעיף 27 - Error Handling: לא נשארים על מסך ריק, מציעים לנסות שוב.
-        setLoadError('לא הצלחנו לטעון את ההגדרות שלך. נסה שוב.');
+        setLoadError(`לא הצלחנו לטעון את ההגדרות שלך. ${t('tryAgain')}.`);
       });
   }, []);
 
@@ -106,13 +118,13 @@ export default function Settings() {
 
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError('אנא הכנס שם');
+      setError(g('אנא הכנס שם', 'אנא הכניסי שם'));
       return;
     }
     for (const child of children) {
       const age = parseInt(child.age, 10);
       if (!child.name.trim() || Number.isNaN(age) || age < 0 || age > 17) {
-        setError('אנא ודא ששם וגיל תקינים לכל ילד');
+        setError(g('אנא ודא ששם וגיל תקינים לכל ילד', 'אנא ודאי ששם וגיל תקינים לכל ילד'));
         return;
       }
     }
@@ -180,7 +192,7 @@ export default function Settings() {
       [
         { text: 'ביטול', style: 'cancel' },
         {
-          text: 'מחק הכל',
+          text: g('מחק הכל', 'מחקי הכל'),
           style: 'destructive',
           onPress: async () => {
             // גם ההתראות נמחקות, אחרת תישאר תלויה התראה של נסיעה שכבר לא קיימת.
@@ -252,6 +264,11 @@ export default function Settings() {
 
         <Card title="👤 השם שלך">
           <TextField label="שם פרטי" value={name} onChangeText={setName} />
+          <Text style={styles.subTitle}>איך לפנות אליך?</Text>
+          <AddressFormPicker value={addressForm} onChange={onAddressForm} />
+          <Text style={styles.cardHint}>
+            חל מיד על המסכים, ההתראות והקול של האזהרה.
+          </Text>
         </Card>
 
         <Card title="👧 ילדים">
@@ -269,10 +286,10 @@ export default function Settings() {
                 keyboardType="number-pad"
                 maxLength={2}
               />
-              <Button title="הסר ילד" variant="ghost" onPress={() => removeChild(child.id)} />
+              <Button title={g('הסר ילד', 'הסירי ילד')} variant="ghost" onPress={() => removeChild(child.id)} />
             </View>
           ))}
-          <Button title="+ הוסף ילד" variant="ghost" onPress={addChild} style={styles.addChildButton} />
+          <Button title={`+ ${g('הוסף ילד', 'הוסיפי ילד')}`} variant="ghost" onPress={addChild} style={styles.addChildButton} />
         </Card>
 
         <Card title="📞 איש קשר לחירום">
@@ -284,7 +301,7 @@ export default function Settings() {
                 : 'לא הוגדר איש קשר.'}
           </Text>
           <Button
-            title={user.emergencyContact ? 'ערוך איש קשר' : 'הוסף איש קשר'}
+            title={user.emergencyContact ? g('ערוך איש קשר', 'ערכי איש קשר') : g('הוסף איש קשר', 'הוסיפי איש קשר')}
             variant="ghost"
             onPress={() => router.push('/settings/emergency-contact')}
           />
@@ -333,7 +350,7 @@ export default function Settings() {
           <Text style={styles.infoText}>
             מצלצל את האזעקה האמיתית (בלי להתקשר לאף אחד) ובודק שאין שום דבר בטלפון שחוסם את האזהרות.
           </Text>
-          <Button title="בדוק עכשיו" onPress={onTestProtection} loading={testing} />
+          <Button title={g('בדוק עכשיו', 'בדקי עכשיו')} onPress={onTestProtection} loading={testing} />
           {testItems
             ? testItems.map((item, i) => (
                 <View key={i} style={item.ok ? styles.testOk : styles.warningBox}>
@@ -342,7 +359,7 @@ export default function Settings() {
                     {item.text}
                   </Text>
                   {item.action ? (
-                    <Button title="תקן" variant="ghost" onPress={() => onTestAction(item.action!)} />
+                    <Button title={g('תקן', 'תקני')} variant="ghost" onPress={() => onTestAction(item.action!)} />
                   ) : null}
                 </View>
               ))
@@ -355,16 +372,17 @@ export default function Settings() {
             <Switch
               value={autoProtection}
               onValueChange={setAutoProtection}
-              accessibilityLabel="הפעל או כבה הגנה אוטומטית"
+              accessibilityLabel={g('הפעל או כבה הגנה אוטומטית', 'הפעילי או כבי הגנה אוטומטית')}
             />
           </View>
           <Text style={styles.infoText}>
-            מזהה לבד שנסיעה הסתיימה ושואלת אם כל הילדים יצאו, בלי שתצטרך ללחוץ על כלום.
+            מזהה לבד שנסיעה הסתיימה ושואלת אם כל הילדים יצאו, בלי {g('שתצטרך', 'שתצטרכי')} ללחוץ על כלום.
           </Text>
           {!autoProtection ? (
             <View style={styles.warningBox}>
               <Text style={styles.warningText}>
-                ההגנה האוטומטית תהיה כבויה. תקבל תזכורות רק על נסיעות שתפעיל ידנית.
+                ההגנה האוטומטית תהיה כבויה.{' '}
+                {g('תקבל תזכורות רק על נסיעות שתפעיל ידנית.', 'תקבלי תזכורות רק על נסיעות שתפעילי ידנית.')}
               </Text>
             </View>
           ) : null}
@@ -403,7 +421,7 @@ export default function Settings() {
         </Text>
 
         <Text style={[styles.sectionTitle, styles.dangerTitle]}>איזור מסוכן</Text>
-        <Button title="מחק את כל הנתונים" variant="ghost" onPress={onResetData} style={styles.dangerButton} />
+        <Button title={g('מחק את כל הנתונים', 'מחקי את כל הנתונים')} variant="ghost" onPress={onResetData} style={styles.dangerButton} />
       </ScrollView>
 
       {/* כפתור השמירה קבוע בתחתית - תמיד גלוי, באזור האגודל. */}
@@ -412,7 +430,7 @@ export default function Settings() {
         {!error && isDirty ? <Text style={styles.dirtyText}>יש שינויים שלא נשמרו</Text> : null}
         {!error && !isDirty && saved ? <Text style={styles.savedText}>✓ נשמר</Text> : null}
         <Button
-          title={isDirty ? 'שמור שינויים' : 'אין שינויים לשמירה'}
+          title={isDirty ? g('שמור שינויים', 'שמרי שינויים') : 'אין שינויים לשמירה'}
           onPress={onSave}
           loading={saving}
           disabled={!isDirty}
@@ -445,6 +463,12 @@ const styles = StyleSheet.create({
     color: theme.colors.textPrimary,
     textAlign: TEXT_RIGHT,
     marginBottom: theme.spacing.sm,
+  },
+  cardHint: {
+    fontSize: theme.typography.caption,
+    color: theme.colors.textSecondary,
+    textAlign: TEXT_RIGHT,
+    marginTop: theme.spacing.xs,
   },
   subTitle: {
     fontSize: theme.typography.body,

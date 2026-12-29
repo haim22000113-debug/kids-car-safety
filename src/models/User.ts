@@ -1,5 +1,6 @@
 import { Child } from './Child';
 import { EmergencyContact } from './EmergencyContact';
+import type { AddressForm } from '../content/addressForm';
 
 // זמני ברירת מחדל לתזכורות בדקות, לפי סעיף 13. ניתן לשנות ב-Settings.
 export interface ReminderSettings {
@@ -69,9 +70,15 @@ export interface User {
   emergencyContact?: EmergencyContact;
   settings: UserSettings;
   onboardingCompleted: boolean;
+  /**
+   * פנייה בלשון זכר או נקבה (נבחרת במסך הראשון של ההגדרה).
+   * אופציונלי: משתמש ותיק שלא בחר מקבל זכר, כמו שהיה עד עכשיו.
+   * תמיד לקרוא דרך normalizeAddressForm ב-src/content/addressForm.ts.
+   */
+  addressForm?: AddressForm;
 }
 
-export function createDefaultUser(name: string): User {
+export function createDefaultUser(name: string, addressForm?: AddressForm): User {
   return {
     id: `user_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     name,
@@ -83,5 +90,6 @@ export function createDefaultUser(name: string): User {
       autoProtectionEnabled: true,
     },
     onboardingCompleted: false,
+    ...(addressForm ? { addressForm } : {}),
   };
 }

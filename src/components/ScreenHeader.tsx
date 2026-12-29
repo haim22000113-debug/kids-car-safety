@@ -10,6 +10,13 @@ interface Props {
    * רלוונטי כשהמסך נפתח מלחיצה על התראה ולא מניווט רגיל.
    */
   fallback?: string;
+  /**
+   * מילה ליד החץ, למשל "חזרה". בהגדרה הראשונית (משוב בודקים, 29.12) חץ
+   * לבד לא נראה כמו כפתור, והבודקים לא מצאו איך לחזור שלב.
+   */
+  backLabel?: string;
+  /** פעולת חזרה משלו (למשל "הקודם" בתוך אשף ההרשאות). בלי זה - router.back. */
+  onBack?: () => void;
 }
 
 /**
@@ -23,8 +30,12 @@ interface Props {
  *
  * החץ מצביע ימינה כי הממשק כולו בעברית מימין לשמאל.
  */
-export function ScreenHeader({ title, fallback = '/home' }: Props) {
+export function ScreenHeader({ title, fallback = '/home', backLabel, onBack }: Props) {
   const goBack = () => {
+    if (onBack) {
+      onBack();
+      return;
+    }
     // canGoBack מחזיר false כשהמסך נפתח ישירות, למשל מלחיצה על התראה.
     // בלי הבדיקה הזו הלחיצה פשוט לא הייתה עושה כלום.
     if (router.canGoBack()) {
@@ -38,18 +49,18 @@ export function ScreenHeader({ title, fallback = '/home' }: Props) {
     <View style={styles.container}>
       <Pressable
         onPress={goBack}
-        style={styles.backButton}
+        style={[styles.backButton, backLabel ? styles.backButtonWide : null]}
         accessibilityRole="button"
-        accessibilityLabel="חזור"
+        accessibilityLabel={backLabel ?? 'חזרה'}
         hitSlop={12}
       >
-        <Text style={styles.backArrow}>→</Text>
+        <Text style={styles.backArrow}>→{backLabel ? <Text style={styles.backLabel}> {backLabel}</Text> : null}</Text>
       </Pressable>
 
       {title ? <Text style={styles.title} numberOfLines={1}>{title}</Text> : null}
 
       {/* מרווח באותו רוחב של הכפתור, כדי שהכותרת תישאר ממורכזת באמת. */}
-      <View style={styles.backButton} />
+      <View style={[styles.backButton, backLabel ? styles.backButtonWide : null]} />
     </View>
   );
 }
@@ -67,6 +78,14 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  backButtonWide: {
+    width: undefined,
+    minWidth: 96,
+  },
+  backLabel: {
+    fontSize: 18,
+    fontWeight: theme.fontWeight.medium,
   },
   backArrow: {
     fontSize: 28,

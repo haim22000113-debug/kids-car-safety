@@ -8,6 +8,7 @@ import {
   isFalseAlarm,
   submitWarningFeedback,
 } from '../services/warningFeedback';
+import { g } from '../content/addressForm';
 
 interface Props {
   warningAt: number;
@@ -82,7 +83,7 @@ export function WarningFeedbackCard({ warningAt, onDone }: Props) {
                 </Pressable>
               </View>
               <Pressable onPress={() => answer('UNSURE')} accessibilityRole="button" style={styles.skip}>
-                <Text style={styles.skipText}>לא זוכר</Text>
+                <Text style={styles.skipText}>{g('לא זוכר', 'לא זוכרת')}</Text>
               </Pressable>
             </>
           ) : (

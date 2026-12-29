@@ -25,6 +25,9 @@ import * as tripStateService from '../src/services/tripStateService';
 import * as vehicleDetection from '../modules/vehicle-detection';
 import { WarningFeedbackCard } from '../src/components/WarningFeedbackCard';
 import { getWarningToAskAbout } from '../src/services/warningFeedback';
+import { AddressForm, g, t, useAddressForm } from '../src/content/addressForm';
+import { AddressFormPicker } from '../src/components/AddressFormPicker';
+import { changeAddressForm } from '../src/services/addressFormService';
 
 /** שמות הילדים שההורה בחר לנסיעה. ריק אם סימן "הילדים לא איתי". */
 function tripChildNames(trip: Trip, user: User): string[] {
@@ -34,6 +37,7 @@ function tripChildNames(trip: Trip, user: User): string[] {
 
 // Home (סעיף 8).
 export default function Home() {
+  useAddressForm();
   const [user, setUser] = useState<User | null>(null);
   const [activeTrip, setActiveTrip] = useState<Trip | null>(null);
   /** נסיעה ידנית שהסתיימה ומחכה לאישור שהילדים יצאו. */
@@ -117,7 +121,7 @@ export default function Home() {
       }
     } catch {
       // סעיף 27 - Error Handling: לא נשארים על מסך ריק/תקוע, מציעים לנסות שוב.
-      setError('לא הצלחנו לטעון את הנתונים שלך. נסה שוב.');
+      setError(`לא הצלחנו לטעון את הנתונים שלך. ${t('tryAgain')}.`);
       setLoading(false);
     }
   }, []);
@@ -226,6 +230,11 @@ export default function Home() {
 
   const notWithMeActive = user.settings.childrenNotWithMe.active;
 
+  const onAddressForm = async (form: AddressForm) => {
+    setUser({ ...user, addressForm: form });
+    await changeAddressForm(form);
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Pressable
@@ -244,6 +253,18 @@ export default function Home() {
             ? `יש לך ${user.children.length} ${user.children.length === 1 ? 'ילד' : 'ילדים'} במעקב`
             : 'עדיין לא הוספת ילדים'}
         </Text>
+
+        {!user.addressForm ? (
+          /**
+           * שאלה חד-פעמית למשתמשים שהתקינו לפני שהייתה בחירה (משוב בודקים,
+           * 29.12.2026). עד שבוחרים - לשון זכר, כמו שהיה. נעלמת אחרי בחירה.
+           */
+          <View style={styles.addressCard}>
+            <Text style={styles.addressTitle}>איך לפנות אליך?</Text>
+            <Text style={styles.addressBody}>כך ינוסחו ההתראות וגם הקול של האזהרה.</Text>
+            <AddressFormPicker value={null} onChange={onAddressForm} />
+          </View>
+        ) : null}
 
         <View style={[styles.protectionCard, protection.location ? styles.protectionOn : styles.protectionOff]}>
           <Text style={styles.protectionIcon}>{protectionOff ? '🌙' : '🛡️'}</Text>
@@ -265,10 +286,10 @@ export default function Home() {
             <Pressable
               onPress={() => router.push(protectionOff ? '/settings' : '/permissions')}
               accessibilityRole="button"
-              accessibilityLabel={protectionOff ? 'הפעל הגנה אוטומטית' : 'הגדר הרשאות'}
+              accessibilityLabel={protectionOff ? g('הפעל הגנה אוטומטית', 'הפעילי הגנה אוטומטית') : g('הגדר הרשאות', 'הגדירי הרשאות')}
             >
               <Text style={styles.protectionLink}>
-                {protectionOff ? 'הפעל מחדש' : 'הגדר הרשאות'}
+                {protectionOff ? g('הפעל מחדש', 'הפעילי מחדש') : g('הגדר הרשאות', 'הגדירי הרשאות')}
               </Text>
             </Pressable>
           ) : null}
@@ -278,10 +299,10 @@ export default function Home() {
             <Pressable
               onPress={() => router.push('/permissions')}
               accessibilityRole="button"
-              accessibilityLabel="הגדרות הטלפון עלולות לעכב את האזהרות. לחץ לתיקון"
+              accessibilityLabel={`הגדרות הטלפון עלולות לעכב את האזהרות. ${g('לחץ לתיקון', 'לחצי לתיקון')}`}
             >
               <Text style={styles.batteryWarning}>⚠️ הגדרות הטלפון עלולות לעכב את האזהרות</Text>
-              <Text style={styles.protectionLink}>לחץ לתיקון</Text>
+              <Text style={styles.protectionLink}>{g('לחץ לתיקון', 'לחצי לתיקון')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -298,12 +319,12 @@ export default function Home() {
                 : router.navigate('/warning')
             }
             accessibilityRole="button"
-            accessibilityLabel="נסיעה ממתינה לאישור. לחץ לאישור"
+            accessibilityLabel={`נסיעה ממתינה לאישור. ${g('לחץ לאישור', 'לחצי לאישור')}`}
           >
             <Text style={styles.pendingTitle}>⚠️ נסיעה ממתינה לאישור</Text>
             <Text style={styles.pendingBody}>בדקת שכל הילדים יצאו מהרכב?</Text>
             <View style={styles.pendingButton}>
-              <Text style={styles.pendingButtonText}>אשר עכשיו</Text>
+              <Text style={styles.pendingButtonText}>{g('אשר עכשיו', 'אשרי עכשיו')}</Text>
             </View>
           </Pressable>
         ) : (
@@ -332,10 +353,11 @@ export default function Home() {
             accessibilityRole="button"
             accessibilityLabel={`הילדים לא איתך ${
               user.settings.childrenNotWithMe.scope === 'day' ? 'היום' : 'בנסיעה הבאה'
-            }, לחץ לביטול`}
+            }, ${g('לחץ לביטול', 'לחצי לביטול')}`}
           >
             <Text style={styles.notWithMeText}>
-              הילדים לא איתך {user.settings.childrenNotWithMe.scope === 'day' ? 'היום' : 'בנסיעה הבאה'} — לחץ לביטול
+              הילדים לא איתך {user.settings.childrenNotWithMe.scope === 'day' ? 'היום' : 'בנסיעה הבאה'} —{' '}
+              {g('לחץ לביטול', 'לחצי לביטול')}
             </Text>
           </Pressable>
         ) : null}
@@ -345,7 +367,7 @@ export default function Home() {
             style={styles.history}
             onPress={() => router.push('/history')}
             accessibilityRole="button"
-            accessibilityLabel="פעולות אחרונות. לחץ לכל ההיסטוריה"
+            accessibilityLabel={`פעולות אחרונות. ${g('לחץ לכל ההיסטוריה', 'לחצי לכל ההיסטוריה')}`}
           >
             {recentTrips.map((trip) => {
               const confirmed = trip.status === 'CONFIRMED';
@@ -367,7 +389,7 @@ export default function Home() {
 
       <View style={styles.footer}>
         <Button
-          title={activeTrip ? 'המשך נסיעה פעילה' : 'התחל נסיעה'}
+          title={activeTrip ? 'המשך נסיעה פעילה' : g('התחל נסיעה', 'התחילי נסיעה')}
           loading={starting}
           onPress={
             activeTrip
@@ -407,6 +429,26 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  addressCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+  },
+  addressTitle: {
+    fontSize: theme.typography.body,
+    fontWeight: theme.fontWeight.bold,
+    color: theme.colors.textPrimary,
+    textAlign: 'center',
+  },
+  addressBody: {
+    fontSize: theme.typography.caption,
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: theme.spacing.sm,
+  },
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,

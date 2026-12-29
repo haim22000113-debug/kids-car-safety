@@ -4,6 +4,9 @@ import { Trip, ReminderSettings } from '../models';
 import { config } from '../config';
 import { getReminderDefs, getTripStartNotificationDefs } from './reminderLogic';
 import { AUTO_CALL_SUPPORTED } from '../content/autoCall';
+import { AddressForm, getAddressForm, t } from '../content/addressForm';
+import * as UserStorage from '../storage/UserStorage';
+import { alarmSoundFile } from '../content/voiceAlerts';
 
 export { isReminderDeadlinePassed, getTripActiveReminderMinutes } from './reminderLogic';
 
@@ -25,6 +28,19 @@ function secondsFromNow(seconds: number): Notifications.NotificationTriggerInput
 
 function minutesFromNow(minutes: number): Notifications.NotificationTriggerInput {
   return secondsFromNow(minutes * 60);
+}
+
+/**
+ * הנוסח (זכר/נקבה) נקבע מהמשתמש השמור. התראות נבנות לפעמים מתוך משימת
+ * רקע, כשהאפליקציה עוד לא טענה את המשתמש - ואז העותק בזיכרון עדיין על
+ * ברירת המחדל. קריאה אחת מהדיסק מעדכנת אותו (ראה UserStorage.getUser).
+ */
+async function loadAddressForm(): Promise<void> {
+  try {
+    await UserStorage.getUser();
+  } catch {
+    // נשארים עם מה שבזיכרון.
+  }
 }
 
 /** לוג עזר בפיתוח: כמה התראות באמת ממתינות כרגע במערכת. */
@@ -73,8 +89,20 @@ Notifications.setNotificationHandler({
  */
 /** האזהרה הראשונה. מורגשת, אבל לא מבהילה. */
 export const WARNING_CHANNEL_GENTLE = 'vehicle-warning-gentle-v3';
-/** מהאזהרה השנייה ואילך. */
-export const WARNING_CHANNEL_URGENT = 'vehicle-warning-urgent-v4';
+/**
+ * מהאזהרה השנייה ואילך: קול ששואל אם כל הילדים יצאו מהרכב (משוב בודקים,
+ * 29.12.2026), בלשון זכר או נקבה לפי מה שההורה בחר.
+ *
+ * ערוץ נפרד לכל צורת פנייה, כי הצליל של ערוץ קבוע מרגע שנוצר. v5 ולא v4:
+ * ב-v4 הצליל היה הסירנה, ואנדרואיד לא היה מחליף אותו למי שכבר התקין.
+ * הערוץ הישן (v4) לא נמחק: אזהרה שתוזמנה לפני העדכון עדיין תצלצל בו.
+ */
+export const WARNING_CHANNEL_URGENT_MALE = 'vehicle-warning-urgent-v5-m';
+export const WARNING_CHANNEL_URGENT_FEMALE = 'vehicle-warning-urgent-v5-f';
+
+export function urgentChannelFor(form: AddressForm = getAddressForm()): string {
+  return form === 'female' ? WARNING_CHANNEL_URGENT_FEMALE : WARNING_CHANNEL_URGENT_MALE;
+}
 export const REMINDER_CHANNEL = 'safety-check-v2';
 export const STATUS_CHANNEL = 'trip-status-v2';
 
@@ -104,7 +132,7 @@ export const WARNING_CATEGORY = 'vehicle-warning';
  *   (נהיגה, שינה). בלי זה, הורה שהטלפון שלו במצב "נהיגה" לא יראה כלום.
  *   דורש את ההרשאה com.apple.developer.usernotifications.time-sensitive
  *   ב-app.json.
- * - באזעקה: הצליל שלנו באורך 12 שניות במקום צליל מערכת קצר.
+ * - באזעקה: הקול שלנו באורך 12 שניות (לפי הפנייה) במקום צליל מערכת קצר.
  *
  * לא עוקף מצב שקט - את זה רק Critical Alerts, שדורש אישור מיוחד מאפל.
  */
@@ -112,24 +140,32 @@ function iosAlertFields(urgent: boolean, soundOn = true): Partial<Notifications.
   if (Platform.OS !== 'ios') return {};
   return {
     interruptionLevel: 'timeSensitive',
-    ...(urgent && soundOn ? { sound: 'warning_alarm.wav' } : {}),
+    ...(urgent && soundOn ? { sound: alarmSoundFile(getAddressForm()) } : {}),
   };
 }
 export const ACTION_CONFIRM_SAFE = 'CONFIRM_SAFE';
 
-// בשתי הפלטפורמות: באייפון הכפתור "ראיתי" חשוב אפילו יותר, כי אין שם
-// שיחה אוטומטית - ההתראות הן כל מה שיש.
-{
-  Notifications.setNotificationCategoryAsync(WARNING_CATEGORY, [
-    {
-      identifier: ACTION_CONFIRM_SAFE,
-      buttonTitle: 'ראיתי, אני מטפל',
-      options: { opensAppToForeground: true },
-    },
-  ]).catch(() => {
+/**
+ * בשתי הפלטפורמות: באייפון הכפתור "ראיתי" חשוב אפילו יותר, כי אין שם
+ * שיחה אוטומטית - ההתראות הן כל מה שיש.
+ *
+ * הכיתוב תלוי בפנייה ("אני מטפל" / "אני מטפלת"), ולכן הקטגוריה נרשמת מחדש
+ * כשהפנייה משתנה (registerWarningCategory נקרא מ-addressFormService).
+ */
+export async function registerWarningCategory(form: AddressForm = getAddressForm()): Promise<void> {
+  try {
+    await Notifications.setNotificationCategoryAsync(WARNING_CATEGORY, [
+      {
+        identifier: ACTION_CONFIRM_SAFE,
+        buttonTitle: t('ackButton', form),
+        options: { opensAppToForeground: true },
+      },
+    ]);
+  } catch {
     // בלי הכפתור ההתראה עדיין עובדת, רק פחות נוחה.
-  });
+  }
 }
+void registerWarningCategory();
 
 if (Platform.OS === 'android') {
   /**
@@ -166,24 +202,28 @@ if (Platform.OS === 'android') {
    *
    * בשלב הזה כבר עברו ארבע דקות בלי שום תגובה, וזה מצדיק את הכל.
    */
-  Notifications.setNotificationChannelAsync(WARNING_CHANNEL_URGENT, {
-    name: 'אזהרה דחופה',
-    description: 'מושמעת כשלא הגיבו לאזהרה הראשונה. מומלץ לא לכבות.',
-    importance: Notifications.AndroidImportance.MAX,
-    // שם הקובץ בלבד, בלי נתיב. הפלאגין מעתיק אותו לתוך האפליקציה
-    // בזמן הבנייה לפי הרשימה ב-app.json.
-    sound: 'warning_alarm.wav',
-    enableVibrate: true,
-    vibrationPattern: [0, 600, 300, 600, 300, 600, 300, 600],
-    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
-    bypassDnd: true,
-    audioAttributes: {
-      usage: Notifications.AndroidAudioUsage.ALARM,
-      contentType: Notifications.AndroidAudioContentType.SONIFICATION,
-    },
-  }).catch(() => {
-    // כנ"ל.
-  });
+  for (const form of ['male', 'female'] as const) {
+    Notifications.setNotificationChannelAsync(urgentChannelFor(form), {
+      name: form === 'female' ? 'אזהרה דחופה (קול בלשון נקבה)' : 'אזהרה דחופה (קול בלשון זכר)',
+      description: 'מושמעת כשלא הגיבו לאזהרה הראשונה. מומלץ לא לכבות.',
+      importance: Notifications.AndroidImportance.MAX,
+      // שם הקובץ בלבד, בלי נתיב. הפלאגין מעתיק אותו לתוך האפליקציה
+      // בזמן הבנייה לפי הרשימה ב-app.json. יש בדיקה שנכשלת אם הקובץ
+      // חסר או לא רשום שם (__tests__/voiceAlerts.test.ts) - קובץ חסר
+      // היה הופך את האזהרה לשקטה.
+      sound: alarmSoundFile(form),
+      enableVibrate: true,
+      vibrationPattern: [0, 600, 300, 600, 300, 600, 300, 600],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      bypassDnd: true,
+      audioAttributes: {
+        usage: Notifications.AndroidAudioUsage.ALARM,
+        contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+      },
+    }).catch(() => {
+      // כנ"ל.
+    });
+  }
 
   // תזכורות המצב הידני. חזקות, אבל לא בעוצמת שעון מעורר - הן נשלחות
   // בעקבות פעולה של ההורה ולא בעקבות חשד.
@@ -253,12 +293,13 @@ export async function scheduleSafetyCheckReminders(
   trip: Trip,
   settings: ReminderSettings
 ): Promise<string[]> {
+  await loadAddressForm();
   const granted = await requestNotificationPermission();
   if (!granted) return [];
 
   const ids: string[] = [];
   for (const reminder of getReminderDefs(settings)) {
-    const channelId = reminder.urgent ? WARNING_CHANNEL_URGENT : REMINDER_CHANNEL;
+    const channelId = reminder.urgent ? urgentChannelFor() : REMINDER_CHANNEL;
     try {
       const id = await Notifications.scheduleNotificationAsync({
         content: {
@@ -379,6 +420,7 @@ export async function scheduleWarningLadder(
   startedAt: number = Date.now(),
   { includeUrgent = true }: { includeUrgent?: boolean } = {}
 ): Promise<string[]> {
+  await loadAddressForm();
   const granted = await requestNotificationPermission();
   if (!granted) return [];
 
@@ -398,18 +440,19 @@ export async function scheduleWarningLadder(
     {
       at: startedAt + config.FIRST_WARNING_DELAY_SECONDS * 1000,
       channelId: WARNING_CHANNEL_GENTLE,
-      title: 'רגע לפני שאתה ממשיך',
+      title: t('firstWarningTitle'),
       body: 'בדקת שכל הילדים יצאו מהרכב?',
       urgent: false,
     },
     {
       at: startedAt + (config.FIRST_WARNING_DELAY_SECONDS + config.SECOND_WARNING_DELAY_SECONDS) * 1000,
-      channelId: WARNING_CHANNEL_URGENT,
+      channelId: urgentChannelFor(),
       title: 'חשוב לבדוק את הרכב עכשיו',
-      // באייפון אין שיחה אוטומטית - לא מבטיחים אותה. ראה autoCall.ts.
+      // אותו נוסח שהקול אומר. באייפון אין שיחה אוטומטית - לא מבטיחים
+      // אותה. ראה autoCall.ts.
       body: AUTO_CALL_SUPPORTED
-        ? 'לא התקבל אישור. אם לא תאשר, נתקשר לאיש הקשר שלך.'
-        : 'לא התקבל אישור. בדקת שכל הילדים יצאו מהרכב?',
+        ? `${t('alarmQuestion')} ${t('ifNotConfirmedWeCall')}`
+        : t('alarmQuestion'),
       urgent: true,
     },
   ];
@@ -479,6 +522,7 @@ export async function cancelAllNotifications(): Promise<void> {
  * ערוץ ובאותם שדות כמו אזעקה אמיתית. מחזיר false כשההתראות חסומות.
  */
 export async function sendTestAlarmNotification(): Promise<boolean> {
+  await loadAddressForm();
   if (!(await hasNotificationPermission())) return false;
   try {
     await Notifications.scheduleNotificationAsync({
@@ -489,7 +533,7 @@ export async function sendTestAlarmNotification(): Promise<boolean> {
         priority: Notifications.AndroidNotificationPriority.MAX,
         ...iosAlertFields(true),
       },
-      trigger: Platform.OS === 'android' ? { channelId: WARNING_CHANNEL_URGENT } : null,
+      trigger: Platform.OS === 'android' ? { channelId: urgentChannelFor() } : null,
     });
     return true;
   } catch {

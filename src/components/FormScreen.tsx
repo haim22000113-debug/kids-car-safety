@@ -8,20 +8,21 @@ interface Props {
   children: ReactNode;
   footer?: ReactNode;
   /**
-   * מציג כותרת עם כפתור חזרה.
-   * כבוי כברירת מחדל: במסכי האונבורדינג חזרה אחורה שוברת את רצף
-   * ההרשמה, ושם ההמשך הוא הפעולה היחידה שאמורה להיות זמינה.
+   * מציג כותרת עם כפתור חזרה. בהגדרה הראשונית הוא מופיע בכל שלב חוץ
+   * מהראשון, עם המילה "חזרה" (משוב בודקים, 29.12.2026).
    */
   showBack?: boolean;
   title?: string;
   backFallback?: string;
+  /** מילה ליד חץ החזרה. ראה ScreenHeader. */
+  backLabel?: string;
 }
 
 /** עטיפה אחידה למסכי טפסים - גלילה + הימנעות ממקלדת שמסתירה שדות. */
-export function FormScreen({ children, footer, showBack, title, backFallback }: Props) {
+export function FormScreen({ children, footer, showBack, title, backFallback, backLabel }: Props) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      {showBack ? <ScreenHeader title={title} fallback={backFallback} /> : null}
+      {showBack ? <ScreenHeader title={title} fallback={backFallback} backLabel={backLabel} /> : null}
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

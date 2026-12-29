@@ -199,7 +199,10 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
       .setContentText("יצאת מהרכב — בדקת שכל הילדים יצאו?")
       .setStyle(
         NotificationCompat.BigTextStyle()
-          .bigText("יצאת מהרכב — בדקת שכל הילדים יצאו? הקש כדי לאשר.")
+          .bigText(
+            "יצאת מהרכב — בדקת שכל הילדים יצאו? " +
+              VehicleDetectionStore.g(context, "הקש כדי לאשר.", "הקישי כדי לאשר.")
+          )
       )
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -211,7 +214,7 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
 
     // הכפתור שעוצר הכל, כולל השיחה לאיש הקשר. "ראיתי" ולא "כולם יצאו":
     // ההורה רק צריך להגיד שהוא ראה ומטפל, לא להוכיח שהילדים כבר בחוץ.
-    builder.addAction(0, "ראיתי, אני מטפל", EscalationScheduler.acknowledgeIntent(context))
+    builder.addAction(0, VehicleDetectionStore.ackLabel(context), EscalationScheduler.acknowledgeIntent(context))
 
     /**
      * בלי FLAG_INSISTENT ובלי צליל אזעקה, בכוונה.

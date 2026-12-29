@@ -14,9 +14,11 @@ import { cancelReminders } from '../../src/notifications/notificationService';
 import { isReminderDeadlinePassed } from '../../src/notifications/reminderLogic';
 import { callEmergencyContact } from '../../src/services/callService';
 import * as protectionService from '../../src/services/protectionService';
+import { g, t, useAddressForm } from '../../src/content/addressForm';
 
 // End Trip / Safety Check (סעיף 11-12) - המסך החשוב ביותר במוצר.
 export default function SafetyCheck() {
+  useAddressForm();
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [children, setChildren] = useState<Child[]>([]);
@@ -48,7 +50,7 @@ export default function SafetyCheck() {
       .catch(() => {
         if (!mounted) return;
         // מסך קריטי ביותר - אף פעם לא נשארים תקועים כאן בלי שום פתח (סעיף 27).
-        setError('לא הצלחנו לטעון את פרטי הנסיעה. נסה שוב.');
+        setError(`לא הצלחנו לטעון את פרטי הנסיעה. ${t('tryAgain')}.`);
       });
     return () => {
       mounted = false;
@@ -134,7 +136,8 @@ export default function SafetyCheck() {
         {noResponse ? (
           <View style={styles.noResponseBanner} accessibilityLiveRegion="polite">
             <Text style={styles.noResponseText}>
-              לא התקבלה תגובה. בדוק את הרכב עכשיו{emergencyContact ? ' או צור קשר עם איש הקשר שלך.' : '.'}
+              לא התקבלה תגובה. {g('בדוק', 'בדקי')} את הרכב עכשיו
+              {emergencyContact ? ` או ${g('צור', 'צרי')} קשר עם איש הקשר שלך.` : '.'}
             </Text>
           </View>
         ) : null}
@@ -143,7 +146,7 @@ export default function SafetyCheck() {
         <Button title="כן, כולם יצאו" onPress={onConfirm} loading={saving} />
         {noResponse && emergencyContact ? (
           <Button
-            title={`התקשר ל${emergencyContact.name}`}
+            title={`${g('התקשר', 'התקשרי')} ל${emergencyContact.name}`}
             variant="ghost"
             onPress={onCallEmergencyContact}
             style={styles.callButton}

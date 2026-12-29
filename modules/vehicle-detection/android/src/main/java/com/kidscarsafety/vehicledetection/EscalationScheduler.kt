@@ -54,7 +54,31 @@ object EscalationScheduler {
   private const val TEST_NOTIFICATION_ID = 4714
   /** כמה זמן עוצמת האזעקות נשארת על מקסימום בבדיקה - קצת יותר מאורך הצליל. */
   private const val TEST_VOLUME_HOLD_MS = 14_000L
-  private const val CHANNEL_ID = "escalation-v1"
+  /**
+   * ערוץ האזעקה. הצליל של ערוץ נקבע ברגע שהוא נוצר, ואי אפשר לשנות אותו
+   * אחר כך. לכן קול האזעקה (משוב בודקים, 29.12.2026) בא בערוצים חדשים -
+   * אחד לכל צורת פנייה - ולא ב-escalation-v1, שנשאר עם הסירנה.
+   */
+  private const val CHANNEL_ID_MALE = "escalation-v2-m"
+  private const val CHANNEL_ID_FEMALE = "escalation-v2-f"
+
+  /** שמות המשאבים (res/raw) של קובצי הקול. ראה src/content/voiceAlerts.ts. */
+  private const val VOICE_ALARM_MALE = "alarm_voice_male"
+  private const val VOICE_ALARM_FEMALE = "alarm_voice_female"
+  /** הסירנה הישנה - גיבוי כשקובץ קול חסר. האזהרה אף פעם לא שקטה. */
+  const val FALLBACK_SOUND = "warning_alarm"
+
+  private fun channelId(context: Context): String =
+    if (VehicleDetectionStore.isFemale(context)) CHANNEL_ID_FEMALE else CHANNEL_ID_MALE
+
+  /**
+   * שם המשאב שקיים בפועל: קובץ הקול לפי הפנייה, ואם הוא חסר - הסירנה.
+   * בלי הבדיקה, ערוץ עם צליל שלא קיים היה מצלצל בשקט.
+   */
+  fun soundResource(context: Context, voiceName: String): String {
+    val id = context.resources.getIdentifier(voiceName, "raw", context.packageName)
+    return if (id != 0) voiceName else FALLBACK_SOUND
+  }
 
   private const val RC_COUNTDOWN = 101
   private const val RC_CALL = 102
@@ -177,14 +201,20 @@ object EscalationScheduler {
 
     val name = VehicleDetectionStore.getContactName(context).ifBlank { "איש הקשר" }
     val hasContact = VehicleDetectionStore.getContactPhone(context).isNotBlank()
-    // אותו ניסוח כמו בשרשרת של ה-JavaScript. אף פעם לא "שכחת ילד ברכב".
+    // אותו ניסוח כמו בשרשרת של ה-JavaScript, וכמו מה שהקול אומר.
+    // אף פעם לא "שכחת ילד ברכב".
+    val question = VehicleDetectionStore.g(
+      context,
+      "בדקת שכל הילדים יצאו מהרכב? אם כן, לחץ \"ראיתי\".",
+      "בדקת שכל הילדים יצאו מהרכב? אם כן, לחצי \"ראיתי\"."
+    )
     val body = if (hasContact) {
-      "לא התקבל אישור. אם לא תאשר, נתקשר ל$name."
+      question + " " + VehicleDetectionStore.g(context, "אם לא תאשר, נתקשר ל$name.", "אם לא תאשרי, נתקשר ל$name.")
     } else {
-      "בדקת שכל הילדים יצאו מהרכב?"
+      question
     }
 
-    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+    val builder = NotificationCompat.Builder(context, channelId(context))
       .setSmallIcon(smallIcon(context))
       .setContentTitle("חשוב לבדוק את הרכב עכשיו")
       .setContentText(body)
@@ -192,7 +222,7 @@ object EscalationScheduler {
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setAutoCancel(true)
-      .addAction(0, "ראיתי, אני מטפל", acknowledgeIntent(context))
+      .addAction(0, VehicleDetectionStore.ackLabel(context), acknowledgeIntent(context))
       // לחיצה על ההתראה עצמה = ראיתי. בסמסונג הכפתור מוסתר כשהיא מכווצת.
       .setContentIntent(tapToAcknowledgeIntent(context))
 
@@ -378,7 +408,7 @@ object EscalationScheduler {
     var dndOn = false
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-      val importance = nm.getNotificationChannel(CHANNEL_ID)?.importance ?: NotificationManager.IMPORTANCE_HIGH
+      val importance = nm.getNotificationChannel(channelId(context))?.importance ?: NotificationManager.IMPORTANCE_HIGH
       channelBlocked = importance < NotificationManager.IMPORTANCE_DEFAULT
       dndOn = nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL
     }
@@ -401,8 +431,9 @@ object EscalationScheduler {
       // "נא לא להפריע" יכול לחסום שינוי עוצמה - הבדיקה תראה את זה.
     }
 
-    val body = "זו רק בדיקה, אין שום דבר לעשות. כך תישמע האזעקה אם לא תאשר שראית את ההתראה אחרי יציאה מהרכב."
-    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+    val body = "זו רק בדיקה, אין שום דבר לעשות. כך תישמע האזעקה " +
+      VehicleDetectionStore.g(context, "אם לא תאשר", "אם לא תאשרי") + " שראית את ההתראה אחרי יציאה מהרכב."
+    val builder = NotificationCompat.Builder(context, channelId(context))
       .setSmallIcon(smallIcon(context))
       .setContentTitle("בדיקה: כך תישמע האזעקה")
       .setContentText(body)
@@ -429,16 +460,22 @@ object EscalationScheduler {
 
   // ---------- התראות ----------
 
+  /**
+   * הערוץ של הפנייה הנוכחית. רק אותו יוצרים: הורה שלא החליף פנייה לא רואה
+   * בהגדרות הטלפון ערוץ שאינו בשימוש. שם ותיאור מותר לעדכן בערוץ קיים
+   * (רק צליל ועוצמה לא).
+   */
   private fun ensureChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-    // שם ותיאור מותר לעדכן בערוץ קיים (רק צליל ועוצמה לא), ולכן אותו מזהה.
-    val channel = NotificationChannel(CHANNEL_ID, "אזעקה ושיחה לאיש קשר", NotificationManager.IMPORTANCE_HIGH)
+    val female = VehicleDetectionStore.isFemale(context)
+    val sound = soundResource(context, if (female) VOICE_ALARM_FEMALE else VOICE_ALARM_MALE)
+    val channel = NotificationChannel(channelId(context), "אזעקה ושיחה לאיש קשר", NotificationManager.IMPORTANCE_HIGH)
     channel.description = "האזעקה כשלא התקבל אישור, והספירה לאחור לפני שיחה לאיש הקשר."
     channel.enableVibration(true)
     channel.vibrationPattern = longArrayOf(0, 700, 300, 700, 300, 700)
     channel.lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
     channel.setSound(
-      Uri.parse("android.resource://${context.packageName}/raw/warning_alarm"),
+      Uri.parse("android.resource://${context.packageName}/raw/$sound"),
       AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ALARM)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -473,7 +510,7 @@ object EscalationScheduler {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+    val builder = NotificationCompat.Builder(context, channelId(context))
       .setSmallIcon(smallIcon(context))
       .setContentTitle("לא התקבל אישור")
       .setContentText("מתקשרים ל$name בעוד $seconds שניות")
@@ -484,20 +521,20 @@ object EscalationScheduler {
       // מסך מלא מעל מסך הנעילה, כמו שעון מעורר או שיחה נכנסת.
       .setFullScreenIntent(activityPi, true)
       .setContentIntent(activityPi)
-      .addAction(0, "ראיתי — בטל שיחה", acknowledgeIntent(context))
+      .addAction(0, VehicleDetectionStore.cancelCallLabel(context), acknowledgeIntent(context))
     post(context, builder)
   }
 
   private fun postUrgentNoContact(context: Context) {
     ensureChannel(context)
-    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+    val builder = NotificationCompat.Builder(context, channelId(context))
       .setSmallIcon(smallIcon(context))
       .setContentTitle("עדיין לא אישרת")
       .setContentText("בדקת שכל הילדים יצאו מהרכב?")
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setAutoCancel(true)
-      .addAction(0, "ראיתי, אני מטפל", acknowledgeIntent(context))
+      .addAction(0, VehicleDetectionStore.ackLabel(context), acknowledgeIntent(context))
       .setContentIntent(tapToAcknowledgeIntent(context))
     post(context, builder)
   }
@@ -506,7 +543,7 @@ object EscalationScheduler {
     ensureChannel(context)
     val name = VehicleDetectionStore.getContactName(context).ifBlank { "איש הקשר" }
     val body = "אין קליטה, ולא הצלחנו להתקשר ל$name. בדקת שכל הילדים יצאו מהרכב? ננסה שוב בעוד דקה."
-    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+    val builder = NotificationCompat.Builder(context, channelId(context))
       .setSmallIcon(smallIcon(context))
       .setContentTitle("השיחה לא יצאה")
       .setContentText(body)
@@ -514,7 +551,7 @@ object EscalationScheduler {
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setAutoCancel(true)
-      .addAction(0, "ראיתי, אני מטפל", acknowledgeIntent(context))
+      .addAction(0, VehicleDetectionStore.ackLabel(context), acknowledgeIntent(context))
       .setContentIntent(tapToAcknowledgeIntent(context))
     post(context, builder)
   }
@@ -527,10 +564,10 @@ object EscalationScheduler {
       context, RC_ACTIVITY + 1, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)),
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
-    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+    val builder = NotificationCompat.Builder(context, channelId(context))
       .setSmallIcon(smallIcon(context))
       .setContentTitle("לא התקבל אישור")
-      .setContentText("לחץ כדי להתקשר ל$name")
+      .setContentText(VehicleDetectionStore.g(context, "לחץ כדי להתקשר ל$name", "לחצי כדי להתקשר ל$name"))
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setAutoCancel(true)

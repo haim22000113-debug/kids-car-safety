@@ -13,7 +13,15 @@ import * as locationService from '../src/services/locationService';
 import * as vehicleDetection from '../modules/vehicle-detection';
 import * as protectionService from '../src/services/protectionService';
 import { runProtectionTest, TestItem } from '../src/services/protectionTest';
-import { currentStepIndex } from '../src/services/permissionSteps';
+import {
+  displayedStepIndex,
+  nextOverride,
+  previousStepIndex,
+} from '../src/services/permissionSteps';
+import { UserStorage } from '../src/storage';
+import { trackEvent } from '../src/analytics/analyticsService';
+import { AnalyticsEvent } from '../src/analytics/events';
+import { g, useAddressForm } from '../src/content/addressForm';
 import {
   requestNotificationPermission,
   hasNotificationPermission,
@@ -26,6 +34,7 @@ import {
  * גוגל דורשת אותו במפורש כתנאי לאישור אפליקציה שמבקשת מיקום ברקע.
  */
 export default function Permissions() {
+  useAddressForm();
   const params = useLocalSearchParams<{ fromOnboarding?: string }>();
   const fromOnboarding = params.fromOnboarding === '1';
 
@@ -158,7 +167,23 @@ export default function Permissions() {
   const isSamsung = (Device.manufacturer ?? '').toLowerCase().includes('samsung');
   const isAndroid = Platform.OS === 'android';
 
-  const done = () => router.replace(fromOnboarding ? '/home' : '/settings');
+  /**
+   * בהגדרה הראשונית: רק כאן ההגדרה מסומנת כגמורה (קודם זה קרה כבר במסך
+   * הילדים, ואז חזרה אחורה או סגירה באמצע השאירו הגדרה "גמורה" חלקית).
+   * dismissAll לפני המעבר לבית, כדי שכפתור החזרה של הטלפון במסך הבית לא
+   * יחזיר להגדרה.
+   */
+  const done = async () => {
+    if (!fromOnboarding) {
+      router.replace('/settings');
+      return;
+    }
+    const user = await UserStorage.updateUser({ onboardingCompleted: true });
+    trackEvent(AnalyticsEvent.ONBOARDING_COMPLETED);
+    user?.children.forEach((c) => trackEvent(AnalyticsEvent.CHILD_ADDED, { age: c.age }));
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/home');
+  };
 
   /**
    * כל ההרשאות כרשימה אחת, לשני התצוגות: הרשימה (מההגדרות) והמסלול
@@ -171,7 +196,7 @@ export default function Permissions() {
       title: 'מיקום',
       granted: foreground,
       description: 'מאפשר לזהות מתי נסיעה מתחילה ומתי היא נעצרת.',
-      actionTitle: 'אפשר מיקום',
+      actionTitle: g('אפשר מיקום', 'אפשרי מיקום'),
       onAction: askLocation,
     },
     {
@@ -184,7 +209,7 @@ export default function Permissions() {
         needsSettings && !background
           ? 'במכשיר שלך צריך לבחור "אפשר תמיד" בהגדרות המערכת. אנדרואיד לא מאפשר לבקש את זה מתוך האפליקציה.'
           : undefined,
-      actionTitle: needsSettings ? 'פתח הגדרות' : 'אפשר מיקום ברקע',
+      actionTitle: needsSettings ? g('פתח הגדרות', 'פתחי הגדרות') : g('אפשר מיקום ברקע', 'אפשרי מיקום ברקע'),
       onAction: needsSettings ? () => void Linking.openSettings() : askBackground,
     },
     {
@@ -193,7 +218,7 @@ export default function Permissions() {
       title: 'התראות',
       granted: notifications,
       description: 'בלעדיהן המערכת יכולה לזהות שיצאת מהרכב, ופשוט לא להגיע אליך.',
-      actionTitle: 'אפשר התראות',
+      actionTitle: g('אפשר התראות', 'אפשרי התראות'),
       onAction: askNotifications,
     },
     ...(vehicleDetection.isSupported()
@@ -204,7 +229,7 @@ export default function Permissions() {
             title: 'זיהוי תנועה',
             granted: motion,
             description: 'מזהה כניסה ויציאה מהרכב בלי להשתמש ב-GPS. חוסך סוללה ומדויק יותר.',
-            actionTitle: 'אפשר זיהוי תנועה',
+            actionTitle: g('אפשר זיהוי תנועה', 'אפשרי זיהוי תנועה'),
             onAction: askMotion,
           },
         ]
@@ -217,8 +242,8 @@ export default function Permissions() {
             title: 'חיוג לאיש קשר',
             granted: call,
             description:
-              'אם לא תאשר שראית את ההתראות תוך ארבע דקות, האפליקציה תתקשר לאיש הקשר שלך. בלי ההרשאה היא תוכל רק לפתוח את מסך החיוג.',
-            actionTitle: 'אפשר חיוג',
+              `${g('אם לא תאשר', 'אם לא תאשרי')} שראית את ההתראות תוך ארבע דקות, האפליקציה תתקשר לאיש הקשר שלך. בלי ההרשאה היא תוכל רק לפתוח את מסך החיוג.`,
+            actionTitle: g('אפשר חיוג', 'אפשרי חיוג'),
             onAction: askCall,
           },
           {
@@ -232,7 +257,7 @@ export default function Permissions() {
               ? 'בסמסונג כדאי לוודא גם שהאפליקציה לא מופיעה ברשימת "אפליקציות במצב שינה" (הגדרות ← טיפול בסוללה ובמכשיר ← סוללה ← הגבלות שימוש ברקע).'
               : undefined,
             hintAfterAction: true,
-            actionTitle: 'אפשר',
+            actionTitle: g('אפשר', 'אפשרי'),
             onAction: askBattery,
           },
           {
@@ -242,8 +267,8 @@ export default function Permissions() {
             granted: exactAlarm,
             onlyWhenMissing: true,
             description:
-              'בלי האישור הזה הטלפון רשאי לאחר את האזעקה ואת השיחה לאיש הקשר. בהגדרות שייפתחו, הדלק את "התראות ותזכורות".',
-            actionTitle: 'פתח הגדרות',
+              `בלי האישור הזה הטלפון רשאי לאחר את האזעקה ואת השיחה לאיש הקשר. בהגדרות שייפתחו, ${g('הדלק', 'הדליקי')} את "התראות ותזכורות".`,
+            actionTitle: g('פתח הגדרות', 'פתחי הגדרות'),
             onAction: openExactAlarmSettings,
           },
           {
@@ -254,7 +279,7 @@ export default function Permissions() {
             onlyWhenMissing: true,
             description:
               'מאפשר להציג את הספירה לאחור לפני השיחה גם כשהטלפון נעול, כמו שעון מעורר. צריך להפעיל ידנית בהגדרות.',
-            actionTitle: 'פתח הגדרות',
+            actionTitle: g('פתח הגדרות', 'פתחי הגדרות'),
             onAction: openFullScreenSettings,
           },
         ]
@@ -299,7 +324,8 @@ export default function Permissions() {
           <View style={styles.limitedBox}>
             <Text style={styles.limitedText}>
               כל עוד ההרשאות חסרות, ההגנה האוטומטית מוגבלת. תמיד אפשר להשתמש במצב הידני —
-              &quot;התחל נסיעה&quot; ו&quot;סיים נסיעה&quot; — שעובד בלי שום הרשאת מיקום.
+              &quot;{g('התחל נסיעה', 'התחילי נסיעה')}&quot; ו&quot;{g('סיים נסיעה', 'סיימי נסיעה')}&quot; — שעובד
+              בלי שום הרשאת מיקום.
             </Text>
           </View>
         ) : null}
@@ -346,7 +372,21 @@ function PermissionWizard({
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const [testing, setTesting] = useState(false);
   const [testItems, setTestItems] = useState<TestItem[] | null>(null);
-  const index = currentStepIndex(steps, skipped);
+  /** שלב שההורה חזר אליו ב"הקודם". ראה displayedStepIndex. */
+  const [override, setOverride] = useState<number | null>(null);
+  const index = displayedStepIndex(steps, skipped, override);
+
+  /** "חזרה": לשלב הקודם, ומהשלב הראשון - למסך איש הקשר. */
+  const goBack = () => {
+    const prev = previousStepIndex(index, steps.length);
+    if (prev === null) {
+      if (router.canGoBack()) router.back();
+      else router.replace({ pathname: '/settings/emergency-contact', params: { fromOnboarding: '1' } });
+      return;
+    }
+    setOverride(prev);
+  };
+  const header = <ScreenHeader backLabel="חזרה" onBack={goBack} />;
 
   if (index === -1) {
     const missing = steps.filter((s) => !s.granted);
@@ -361,6 +401,7 @@ function PermissionWizard({
     };
     return (
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+        {header}
         <ScrollView contentContainerStyle={styles.wizardContent}>
           <Text style={styles.wizardIcon}>{allGood ? '✅' : '🟡'}</Text>
           <Text style={styles.title}>{allGood ? 'הכל מוכן!' : 'כמעט מוכן'}</Text>
@@ -372,7 +413,14 @@ function PermissionWizard({
                 חסר עדיין: {missing.map((s) => s.title).join(', ')}. בלי זה ההגנה האוטומטית מוגבלת.
                 אפשר להשלים בכל רגע מההגדרות ← הרשאות.
               </Text>
-              <Button title="חזרה לשלבים שחסרים" variant="ghost" onPress={() => setSkipped(new Set())} />
+              <Button
+                title="חזרה לשלבים שחסרים"
+                variant="ghost"
+                onPress={() => {
+                  setOverride(null);
+                  setSkipped(new Set());
+                }}
+              />
             </>
           )}
 
@@ -401,8 +449,10 @@ function PermissionWizard({
   }
 
   const step = steps[index];
+  const forward = (nextSkipped: ReadonlySet<string>) => setOverride(nextOverride(index, steps, nextSkipped));
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      {header}
       <View style={styles.progressWrap}>
         <Text style={styles.progressText}>
           שלב {index + 1} מתוך {steps.length}
@@ -413,21 +463,48 @@ function PermissionWizard({
       </View>
       <ScrollView contentContainerStyle={styles.wizardContent}>
         <Text style={styles.wizardIcon}>{step.icon}</Text>
-        <Text style={styles.title}>{step.title}</Text>
+        <Text style={styles.title}>
+          {step.granted ? '✓ ' : ''}
+          {step.title}
+        </Text>
         <Text style={styles.wizardBody}>{step.description}</Text>
+        {step.granted ? <Text style={styles.grantedText}>ההרשאה הזו כבר ניתנה.</Text> : null}
         {index === 0 ? (
           <Text style={styles.wizardPrivacy}>המיקום נשמר במכשיר שלך בלבד ואינו נשלח לשום מקום.</Text>
         ) : null}
         {step.hint ? <Text style={styles.hint}>{step.hint}</Text> : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button title={step.actionTitle} onPress={step.onAction} loading={busyAction === step.key} />
-        <Button
-          title="דלג בינתיים"
-          variant="ghost"
-          onPress={() => setSkipped(new Set([...skipped, step.key]))}
-          style={styles.skipButton}
-        />
+        {step.granted ? (
+          // שלב שההורה חזר אליו ב"חזרה" וכבר אושר.
+          <Button title="הבא" onPress={() => forward(skipped)} />
+        ) : (
+          <>
+            <Button
+              title={step.actionTitle}
+              onPress={() => {
+                // אחרי אישור האשף ממשיך לבד לשלב החסר הבא. שלב שדולג קודם
+                // וההורה חזר אליו - כבר לא "דולג".
+                setOverride(null);
+                if (skipped.has(step.key)) {
+                  setSkipped(new Set([...skipped].filter((k) => k !== step.key)));
+                }
+                return step.onAction();
+              }}
+              loading={busyAction === step.key}
+            />
+            <Button
+              title={g('דלג בינתיים', 'דלגי בינתיים')}
+              variant="ghost"
+              onPress={() => {
+                const nextSkipped = new Set([...skipped, step.key]);
+                setSkipped(nextSkipped);
+                forward(nextSkipped);
+              }}
+              style={styles.skipButton}
+            />
+          </>
+        )}
       </View>
     </SafeAreaView>
   );

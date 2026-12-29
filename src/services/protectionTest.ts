@@ -6,6 +6,7 @@ import { hasNotificationPermission, sendTestAlarmNotification } from '../notific
 import { UserStorage } from '../storage';
 import { isAutoProtectionEnabled } from '../models';
 import { AUTO_CALL_SUPPORTED } from '../content/autoCall';
+import { g } from '../content/addressForm';
 
 /**
  * "בדוק את ההגנה" (בקשת הבעלים, 24.11).
@@ -71,7 +72,7 @@ export function buildTestReport(input: TestInput): TestItem[] {
     if (input.alarm.dndOn) {
       items.push({
         ok: false,
-        text: '"נא לא להפריע" דלוק. ודא שבהגדרות שלו אזעקות מותרות, אחרת האזהרה עלולה להיות שקטה.',
+        text: `"נא לא להפריע" דלוק. ${g('ודא', 'ודאי')} שבהגדרות שלו אזעקות מותרות, אחרת האזהרה עלולה להיות שקטה.`,
         action: 'notificationSettings',
       });
     }
@@ -90,7 +91,7 @@ export function buildTestReport(input: TestInput): TestItem[] {
     items.push({ ok: false, text: 'חסר אישור "התראות ותזכורות" - האזעקה עלולה להגיע באיחור.', action: 'permissions' });
   }
   if (AUTO_CALL_SUPPORTED && !input.hasContact) {
-    items.push({ ok: false, text: 'אין איש קשר לחירום - אין למי להתקשר אם לא תאשר.', action: 'emergencyContact' });
+    items.push({ ok: false, text: `אין איש קשר לחירום - אין למי להתקשר ${g('אם לא תאשר', 'אם לא תאשרי')}.`, action: 'emergencyContact' });
   }
 
   if (items.every((i) => i.ok)) {

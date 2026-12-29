@@ -1,3 +1,4 @@
+import { normalizeAddressForm } from '../content/addressForm';
 import { router } from 'expo-router';
 import { AutoTripSnapshot, TripState } from '../models/TripState';
 import { Trip, isAutoProtectionEnabled } from '../models';
@@ -49,7 +50,7 @@ function endOfToday(): number {
  *
  * הצד הנייטיב לא יכול לקרוא את הנתונים של ה-JavaScript (הם ב-AsyncStorage),
  * ולכן כל שינוי רלוונטי צריך לעבור לשם במפורש. נקרא בעליית האפליקציה,
- * בהדלקת ההגנה, בשמירת איש קשר ובשינוי "הילדים לא איתי".
+ * בהדלקת ההגנה, בשמירת איש קשר, בשינוי "הילדים לא איתי" ובשינוי הפנייה.
  */
 export async function syncNativeConfig(): Promise<void> {
   const user = await UserStorage.getUser();
@@ -64,6 +65,8 @@ export async function syncNativeConfig(): Promise<void> {
     config.ACK_COVERS_TRIP_MINUTES * 60_000
   );
   vehicleDetection.setLowBatteryPercent(config.LOW_BATTERY_WARNING_PERCENT);
+  // התראות הנייטיב והקול של האזעקה בלשון שההורה בחר (זכר/נקבה).
+  vehicleDetection.setAddressForm(normalizeAddressForm(user.addressForm));
 
   // אם הצד הנייטיב כבר ניצל את הדילוג החד-פעמי ("רק לנסיעה הזו"),
   // מכבים את ההגדרה גם אצל ההורה - אחרת היא הייתה נשארת דלוקה לנצח.

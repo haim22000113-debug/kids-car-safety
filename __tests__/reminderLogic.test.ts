@@ -12,8 +12,11 @@ describe('getReminderDefs', () => {
     const defs = getReminderDefs(DEFAULT_REMINDER_SETTINGS);
     expect(defs).toHaveLength(3);
     expect(defs[0].body).toBe('בדקת שהילדים יצאו מהרכב?');
-    expect(defs[1].body).toBe('חשוב לבדוק את הרכב עכשיו.');
-    expect(defs[2].body).toBe('לא התקבלה תגובה. בדוק את הרכב.');
+    // הדחופות מנגנות את הקול, ולכן הטקסט שלהן הוא מה שהקול אומר.
+    expect(defs[1].body).toBe('בדקת שכל הילדים יצאו מהרכב? אם כן, לחץ "ראיתי".');
+    expect(defs[2].body).toBe('לא התקבלה תגובה. בדקת שכל הילדים יצאו מהרכב? אם כן, לחץ "ראיתי".');
+    const female = getReminderDefs(DEFAULT_REMINDER_SETTINGS, 'female');
+    expect(female[1].body).toBe('בדקת שכל הילדים יצאו מהרכב? אם כן, לחצי "ראיתי".');
   });
 
   it('הראשונה עדינה, השתיים שאחריה בעוצמת אזעקה', () => {

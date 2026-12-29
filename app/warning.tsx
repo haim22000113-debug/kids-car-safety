@@ -10,6 +10,7 @@ import { EmergencyContact } from '../src/models';
 import { TripState } from '../src/models/TripState';
 import * as tripStateService from '../src/services/tripStateService';
 import { callEmergencyContact } from '../src/services/callService';
+import { g, t, useAddressForm } from '../src/content/addressForm';
 
 /**
  * מסך האזהרה (סעיפים 15, 50).
@@ -19,6 +20,7 @@ import { callEmergencyContact } from '../src/services/callService';
  * (סעיף 16). והשאלה מנוסחת כבדיקה, לא כהאשמה.
  */
 export default function Warning() {
+  useAddressForm();
   const [contact, setContact] = useState<EmergencyContact | undefined>();
   const [showHelp, setShowHelp] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -60,16 +62,16 @@ export default function Warning() {
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <View style={styles.content}>
           <Text style={styles.emoji}>🚨</Text>
-          <Text style={styles.title}>מה תרצה לעשות?</Text>
+          <Text style={styles.title}>{g('מה תרצה לעשות?', 'מה תרצי לעשות?')}</Text>
         </View>
         <View style={styles.footer}>
           {contact ? (
-            <Button title={`התקשר ל${contact.name}`} onPress={callContact} style={styles.gap} />
+            <Button title={`${g('התקשר', 'התקשרי')} ל${contact.name}`} onPress={callContact} style={styles.gap} />
           ) : (
             <Text style={styles.noContact}>לא הוגדר איש קשר לחירום.</Text>
           )}
           <Button
-            title="חזור לרכב"
+            title={g('חזור לרכב', 'חזרי לרכב')}
             variant="ghost"
             onPress={() => setShowHelp(false)}
             style={styles.gap}
@@ -84,20 +86,22 @@ export default function Warning() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.content}>
         <Text style={styles.emoji}>🚨</Text>
-        <Text style={styles.title}>רגע לפני שאתה ממשיך</Text>
-        <Text style={styles.body}>הנסיעה עדיין פתוחה ואתה מתרחק מאזור העצירה.</Text>
+        <Text style={styles.title}>{t('firstWarningTitle')}</Text>
+        <Text style={styles.body}>
+          {g('הנסיעה עדיין פתוחה ואתה מתרחק מאזור העצירה.', 'הנסיעה עדיין פתוחה ואת מתרחקת מאזור העצירה.')}
+        </Text>
         <Text style={styles.question}>בדקת שכל הילדים יצאו מהרכב?</Text>
         {contact ? (
           <Text style={styles.callNote}>
             {AUTO_CALL_SUPPORTED
-              ? `אם לא תאשר תוך ארבע דקות מהזיהוי, נתקשר ל${contact.name}.`
-              : `צריך עזרה? "אני צריך עזרה" מתקשר ל${contact.name} בלחיצה אחת.`}
+              ? `${g('אם לא תאשר', 'אם לא תאשרי')} תוך ארבע דקות מהזיהוי, נתקשר ל${contact.name}.`
+              : `${g('צריך עזרה? "אני צריך עזרה"', 'צריכה עזרה? "אני צריכה עזרה"')} מתקשר ל${contact.name} בלחיצה אחת.`}
           </Text>
         ) : null}
       </View>
       <View style={styles.footer}>
-        <Button title="ראיתי, אני מטפל" onPress={onConfirm} loading={busy} style={styles.gap} />
-        <Button title="אני צריך עזרה" variant="ghost" onPress={onNeedHelp} />
+        <Button title={t('ackButton')} onPress={onConfirm} loading={busy} style={styles.gap} />
+        <Button title={g('אני צריך עזרה', 'אני צריכה עזרה')} variant="ghost" onPress={onNeedHelp} />
       </View>
     </SafeAreaView>
   );

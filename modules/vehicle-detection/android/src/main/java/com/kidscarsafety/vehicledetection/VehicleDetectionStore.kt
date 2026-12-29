@@ -94,6 +94,8 @@ object VehicleDetectionStore {
 
   private const val KEY_CONTACT_NAME = "contact_name"
   private const val KEY_CONTACT_PHONE = "contact_phone"
+  /** "male" / "female" - הפנייה שההורה בחר. ה-JS מסנכרן (setAddressForm). */
+  private const val KEY_ADDRESS_FORM = "address_form"
   private const val KEY_CALL_DEADLINE_MS = "call_deadline_ms"
   private const val KEY_COUNTDOWN_MS = "countdown_ms"
   private const val KEY_URGENT_DELAY_MS = "urgent_delay_ms"
@@ -134,6 +136,26 @@ object VehicleDetectionStore {
       .putLong(KEY_ACK_WINDOW_MS, ackWindowMs)
       .apply()
   }
+
+  /**
+   * פנייה להורה בלשון זכר או נקבה (משוב בודקים, 29.12.2026). קובעת את
+   * הטקסטים בהתראות הנייטיב ואת קובץ הקול של האזעקה. בלי ערך - זכר, כמו
+   * שהיה עד עכשיו.
+   */
+  fun setAddressForm(context: Context, form: String) {
+    prefs(context).edit().putString(KEY_ADDRESS_FORM, if (form == "female") "female" else "male").apply()
+  }
+
+  fun isFemale(context: Context): Boolean = prefs(context).getString(KEY_ADDRESS_FORM, "male") == "female"
+
+  /** הנוסח המתאים לפנייה. הצורה הזכרית ראשונה, כמו g() ב-JS. */
+  fun g(context: Context, male: String, female: String): String = if (isFemale(context)) female else male
+
+  /** הכפתור שעוצר הכל. אותו נוסח כמו PARENT_TEXTS.ackButton ב-JS. */
+  fun ackLabel(context: Context): String = g(context, "ראיתי, אני מטפל", "ראיתי, אני מטפלת")
+
+  /** הכפתור בספירה לאחור לפני השיחה. */
+  fun cancelCallLabel(context: Context): String = g(context, "ראיתי — בטל שיחה", "ראיתי — בטלי שיחה")
 
   fun getContactName(context: Context): String = prefs(context).getString(KEY_CONTACT_NAME, "") ?: ""
   fun getContactPhone(context: Context): String = prefs(context).getString(KEY_CONTACT_PHONE, "") ?: ""

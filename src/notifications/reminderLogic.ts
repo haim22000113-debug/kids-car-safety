@@ -1,4 +1,5 @@
 import { ReminderSettings, DEFAULT_TRIP_ACTIVE_REMINDER_MINUTES } from '../models';
+import { AddressForm, getAddressForm, g, t } from '../content/addressForm';
 
 export interface ReminderDef {
   minutes: number;
@@ -27,11 +28,19 @@ export interface TripStartNotificationDef {
  * אלא ניסוח ישיר וברור). מופרד מ-notificationService כדי שיהיה ניתן לבדוק
  * בבדיקות יחידה בלי לגעת ב-expo-notifications עצמו.
  */
-export function getReminderDefs(settings: ReminderSettings): ReminderDef[] {
+export function getReminderDefs(
+  settings: ReminderSettings,
+  form: AddressForm = getAddressForm()
+): ReminderDef[] {
+  // הדחופות מנגנות את הקול של האזעקה, ולכן הטקסט שלהן הוא מה שהקול אומר.
   return [
     { minutes: settings.firstReminderMinutes, body: 'בדקת שהילדים יצאו מהרכב?', urgent: false },
-    { minutes: settings.secondReminderMinutes, body: 'חשוב לבדוק את הרכב עכשיו.', urgent: true },
-    { minutes: settings.thirdReminderMinutes, body: 'לא התקבלה תגובה. בדוק את הרכב.', urgent: true },
+    { minutes: settings.secondReminderMinutes, body: t('alarmQuestion', form), urgent: true },
+    {
+      minutes: settings.thirdReminderMinutes,
+      body: `לא התקבלה תגובה. ${t('alarmQuestion', form)}`,
+      urgent: true,
+    },
   ];
 }
 
@@ -58,7 +67,8 @@ export function getTripActiveReminderMinutes(settings: ReminderSettings): number
  */
 export function getTripStartNotificationDefs(
   settings: ReminderSettings,
-  wish?: string
+  wish?: string,
+  form: AddressForm = getAddressForm()
 ): TripStartNotificationDef[] {
   return [
     {
@@ -71,7 +81,7 @@ export function getTripStartNotificationDefs(
     {
       minutes: getTripActiveReminderMinutes(settings),
       title: 'הנסיעה עדיין פעילה',
-      body: 'הגעת ליעד? בדוק שכל הילדים יצאו מהרכב.',
+      body: g('הגעת ליעד? בדוק שכל הילדים יצאו מהרכב.', 'הגעת ליעד? בדקי שכל הילדים יצאו מהרכב.', form),
       sticky: false,
       useSound: true,
     },

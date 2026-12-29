@@ -103,6 +103,11 @@ class VehicleDetectionModule : Module() {
       )
     }
 
+    /** פנייה בלשון זכר/נקבה: "male" או "female". ראה VehicleDetectionStore.setAddressForm. */
+    Function("setAddressForm") { form: String ->
+      VehicleDetectionStore.setAddressForm(context, form)
+    }
+
     Function("setLowBatteryPercent") { percent: Double ->
       VehicleDetectionStore.setLowBatteryPercent(context, percent.toInt())
     }

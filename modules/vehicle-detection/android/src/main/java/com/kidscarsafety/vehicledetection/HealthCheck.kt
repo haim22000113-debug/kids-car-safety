@@ -122,7 +122,8 @@ object HealthCheck {
       )
       val iconId = context.resources.getIdentifier("notification_icon", "drawable", context.packageName)
         .takeIf { it != 0 } ?: android.R.drawable.ic_dialog_alert
-      val body = "חסרה הרשאה או הגדרה, ולכן אזהרה עלולה לא להגיע. לחץ כדי לתקן."
+      val body = "חסרה הרשאה או הגדרה, ולכן אזהרה עלולה לא להגיע. " +
+        VehicleDetectionStore.g(context, "לחץ כדי לתקן.", "לחצי כדי לתקן.")
       val builder = NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(iconId)
         .setContentTitle("ההגנה לא פועלת במלואה")

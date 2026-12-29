@@ -40,6 +40,7 @@ interface VehicleDetectionNativeModule extends NativeModule {
   canScheduleExactAlarms(): boolean;
   getLastAckAt(): number;
   setLowBatteryPercent(percent: number): void;
+  setAddressForm(form: string): void;
   testAlarm(): AlarmTestResult;
 }
 
@@ -206,6 +207,14 @@ export function configureEscalation(
     () => native!.configureEscalation(name, phone, deadlineMs, countdownMs, urgentDelayMs, ackWindowMs),
     undefined
   );
+}
+
+/**
+ * פנייה להורה בלשון זכר/נקבה, בשביל ההתראות והקול שהצד הנייטיב מציג לבד.
+ * try/catch: בנייה ישנה של המודול (לפני הפונקציה) לא תקרוס.
+ */
+export function setAddressForm(form: 'male' | 'female'): void {
+  safe(() => native!.setAddressForm(form), undefined);
 }
 
 /**

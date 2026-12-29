@@ -1,12 +1,20 @@
 import { StorageKeys } from './storageKeys';
 import { getItem, setItem, removeItem } from './StorageService';
 import { User } from '../models';
+import { setAddressFormCache } from '../content/addressForm';
 
+/**
+ * כל קריאה ושמירה של המשתמש מעדכנת גם את הפנייה (זכר/נקבה) שבזיכרון,
+ * כדי שהתראות שנבנות ברקע ייצאו בנוסח הנכון בלי קריאה נוספת לדיסק.
+ */
 export async function getUser(): Promise<User | null> {
-  return getItem<User>(StorageKeys.USER);
+  const user = await getItem<User>(StorageKeys.USER);
+  if (user) setAddressFormCache(user.addressForm);
+  return user;
 }
 
 export async function saveUser(user: User): Promise<boolean> {
+  setAddressFormCache(user.addressForm);
   return setItem<User>(StorageKeys.USER, user);
 }
 

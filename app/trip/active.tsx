@@ -16,9 +16,11 @@ import {
   cancelReminders,
 } from '../../src/notifications/notificationService';
 import * as protectionService from '../../src/services/protectionService';
+import { g, t, useAddressForm } from '../../src/content/addressForm';
 
 // Active Trip (סעיף 10).
 export default function ActiveTrip() {
+  useAddressForm();
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [childNames, setChildNames] = useState<string[]>([]);
@@ -62,7 +64,7 @@ export default function ActiveTrip() {
       })
       .catch(() => {
         if (!mounted) return;
-        setError('לא הצלחנו לטעון את הנסיעה. נסה שוב.');
+        setError(`לא הצלחנו לטעון את הנסיעה. ${t('tryAgain')}.`);
       });
     return () => {
       mounted = false;
@@ -133,7 +135,7 @@ export default function ActiveTrip() {
         <Text style={styles.hint}>אנחנו נזכיר לך לבדוק את הרכב בסיום הנסיעה.</Text>
       </View>
       <View style={styles.footer}>
-        <Button title="סיים נסיעה" onPress={onEndTrip} loading={ending} />
+        <Button title={g('סיים נסיעה', 'סיימי נסיעה')} onPress={onEndTrip} loading={ending} />
       </View>
     </SafeAreaView>
   );

@@ -1,6 +1,7 @@
 import { Linking, PermissionsAndroid, Platform } from 'react-native';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { logEvent, TripEventName } from './eventLog';
+import { g } from '../content/addressForm';
 
 /**
  * חיוג לאיש הקשר לחירום.
@@ -47,7 +48,7 @@ async function requestCallPermission(): Promise<boolean> {
         title: 'חיוג לאיש הקשר',
         message:
           'ההרשאה מאפשרת להתקשר לאיש הקשר שהגדרת בלחיצה אחת, בלי מסך ביניים. ' +
-          'האפליקציה לעולם לא מתקשרת בעצמה - רק כשאתה לוחץ.',
+          `האפליקציה לעולם לא מתקשרת בעצמה - רק ${g('כשאתה לוחץ', 'כשאת לוחצת')}.`,
         buttonPositive: 'אפשר',
         buttonNegative: 'לא עכשיו',
       }

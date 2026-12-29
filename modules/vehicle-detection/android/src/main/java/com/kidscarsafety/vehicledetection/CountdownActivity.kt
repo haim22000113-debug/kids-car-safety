@@ -117,13 +117,14 @@ class CountdownActivity : Activity() {
 
     root.addView(text("לא התקבל אישור", 28f, "#C53030", true))
     root.addView(text("בדקת שכל הילדים יצאו מהרכב?", 20f, "#1A202C", false))
+    // הקול אומר את אותו הדבר (countdown_voice_*), בלשון שההורה בחר.
     root.addView(text("מתקשרים ל$name בעוד", 18f, "#4A5568", false))
 
     countText = text("", 96f, "#C53030", true)
     root.addView(countText)
 
     val ack = Button(this)
-    ack.text = "ראיתי — בטל שיחה"
+    ack.text = VehicleDetectionStore.cancelCallLabel(this)
     ack.textSize = 22f
     ack.setTextColor(Color.WHITE)
     ack.setBackgroundColor(Color.parseColor("#2F855A"))
@@ -142,7 +143,7 @@ class CountdownActivity : Activity() {
     root.addView(ack)
 
     val callNow = Button(this)
-    callNow.text = "התקשר עכשיו"
+    callNow.text = VehicleDetectionStore.g(this, "התקשר עכשיו", "התקשרי עכשיו")
     callNow.textSize = 16f
     val callLp = LinearLayout.LayoutParams(
       LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
@@ -162,7 +163,13 @@ class CountdownActivity : Activity() {
 
   private fun startAlarm() {
     try {
-      val resId = resources.getIdentifier("warning_alarm", "raw", packageName)
+      /**
+       * קול ששואל אם כל הילדים יצאו ואומר שנתקשר לאיש הקשר (משוב בודקים,
+       * 29.12.2026), לפי הפנייה. בלולאה, כמו הסירנה לפניו. קובץ חסר -
+       * הסירנה. ראה EscalationScheduler.soundResource.
+       */
+      val voice = if (VehicleDetectionStore.isFemale(this)) "countdown_voice_female" else "countdown_voice_male"
+      val resId = resources.getIdentifier(EscalationScheduler.soundResource(this, voice), "raw", packageName)
       if (resId != 0) {
         val mp = MediaPlayer()
         mp.setAudioAttributes(
