@@ -19,7 +19,7 @@ describe('פנייה להורה בזכר או בנקבה', () => {
     for (const [key, entry] of Object.entries(PARENT_TEXTS)) {
       expect({ key, male: entry.male.length > 0 }).toEqual({ key, male: true });
       expect({ key, female: entry.female.length > 0 }).toEqual({ key, female: true });
-      expect({ key, different: entry.male !== entry.female }).toEqual({ key, different: true });
+      expect({ key, different: (entry.male as string) !== (entry.female as string) }).toEqual({ key, different: true });
     }
   });
 
