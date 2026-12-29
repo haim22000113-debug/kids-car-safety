@@ -1,3 +1,4 @@
+import { normalizeAddressForm } from '../i18n/addressForm';
 import { router } from 'expo-router';
 import { AutoTripSnapshot, TripState } from '../models/TripState';
 import { ChildrenNotWithMeState, Trip, isAutoProtectionEnabled, isSamePhone } from '../models';
@@ -69,6 +70,8 @@ export async function syncNativeConfig(): Promise<void> {
     !!second && !!user.emergencyContact?.phone && !isSamePhone(second.phone, user.emergencyContact.phone);
   vehicleDetection.setSecondContact(useSecond ? second.name : '', useSecond ? second.phone : '');
   vehicleDetection.setLowBatteryPercent(config.LOW_BATTERY_WARNING_PERCENT);
+  // התראות הנייטיב והקול של האזעקה בלשון שההורה בחר (זכר/נקבה).
+  vehicleDetection.setAddressForm(normalizeAddressForm(user.addressForm));
 
   let notWithMe = user.settings.childrenNotWithMe;
 

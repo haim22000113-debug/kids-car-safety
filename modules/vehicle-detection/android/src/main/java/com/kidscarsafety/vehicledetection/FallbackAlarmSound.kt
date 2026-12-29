@@ -37,7 +37,7 @@ object FallbackAlarmSound {
     if (playing) return true
     val app = context.applicationContext
     try {
-      val resId = app.resources.getIdentifier("warning_alarm", "raw", app.packageName)
+      val resId = app.resources.getIdentifier(VoiceAlerts.alarm(app), "raw", app.packageName)
       if (resId == 0) return false
       val mp = MediaPlayer()
       mp.setAudioAttributes(

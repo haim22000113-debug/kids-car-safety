@@ -50,6 +50,7 @@ interface VehicleDetectionNativeModule extends NativeModule {
   getAppLanguage(): string;
   isAppLanguageChosen(): boolean;
   setAppLanguage(language: string): boolean;
+  setAddressForm(form: string): void;
   restartApp(): void;
 }
 
@@ -296,6 +297,14 @@ export function getLastAckAt(): number {
 }
 
 /** מתחת לאחוז הזה, בתחילת נסיעה ובלי מטען, ההורה מקבל התראה עדינה. */
+/**
+ * פנייה להורה בלשון זכר/נקבה, בשביל ההתראות והקול שהצד הנייטיב מציג לבד.
+ * safe: בנייה ישנה של המודול (לפני הפונקציה) לא תקרוס.
+ */
+export function setAddressForm(form: 'male' | 'female'): void {
+  safe(() => native!.setAddressForm(form), undefined);
+}
+
 export function setLowBatteryPercent(percent: number): void {
   safe(() => native!.setLowBatteryPercent(percent), undefined);
 }

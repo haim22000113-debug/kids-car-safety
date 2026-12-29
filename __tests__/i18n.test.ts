@@ -31,7 +31,8 @@ const SOURCE_FILES = [...walk(path.join(ROOT, 'app')), ...walk(path.join(ROOT, '
 
 /** כל המפתחות שמופיעים כ-t('...') בקוד. */
 function literalKeys(): string[] {
-  const re = /\bt\(\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)")/g;
+  // t('...') וגם tg('...') - בה הצורה הזכרית, הראשונה, היא המפתח.
+  const re = /\bt[g]?\(\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)")/g;
   const keys = new Set<string>();
   for (const f of SOURCE_FILES) {
     const src = fs.readFileSync(f, 'utf8');
@@ -166,6 +167,6 @@ describe('i18n', () => {
     const entries = table.match(/"\w+" to tr\(/g) ?? [];
     expect(entries.length).toBeGreaterThan(25);
     // tr(he, en, ru, ar) בלי ברירות מחדל: מהדר Kotlin לא יבנה שורה שחסרה לה שפה.
-    expect(table).toMatch(/private fun tr\(he: String, en: String, ru: String, ar: String\)/);
+    expect(table).toMatch(/private fun tr\(he: String, en: String, ru: String, ar: String(?:, heF: String\? = null)?\)/);
   });
 });

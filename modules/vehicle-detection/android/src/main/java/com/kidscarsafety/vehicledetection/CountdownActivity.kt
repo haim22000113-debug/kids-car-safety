@@ -118,7 +118,8 @@ class CountdownActivity : Activity() {
     }
 
     root.addView(text(NativeTexts.get(this, "no_confirmation"), 28f, "#D1343A", true))
-    root.addView(text(NativeTexts.get(this, "check_children"), 20f, "#16213E", false))
+    // מה שהקול אומר (countdown_voice_*), בלשון שההורה בחר.
+    root.addView(text(NativeTexts.get(this, "voice_reminder"), 20f, "#16213E", false))
     root.addView(text(NativeTexts.get(this, "calling_in", "name" to name), 18f, "#5A6479", false))
 
     countText = text("", 96f, "#D1343A", true)
@@ -171,7 +172,7 @@ class CountdownActivity : Activity() {
     // שירות האזעקה כבר מנגן ומרטט - צליל שני יחד איתו רק היה מבלבל.
     if (AlarmService.soundActive) return
     try {
-      val resId = resources.getIdentifier("warning_alarm", "raw", packageName)
+      val resId = resources.getIdentifier(VoiceAlerts.countdown(this), "raw", packageName)
       if (resId != 0) {
         val mp = MediaPlayer()
         mp.setAudioAttributes(

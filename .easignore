@@ -28,3 +28,6 @@ archive/
 
 # הגדרות העבודה של Claude על הפרויקט. אין להן תפקיד בבנייה.
 .claude/
+
+# מקור הקלטות הקול (assets/voice/README.md). הבנייה משתמשת רק בקבצים המוכנים ב-assets.
+assets/voice/

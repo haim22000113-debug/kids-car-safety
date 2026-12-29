@@ -195,7 +195,8 @@ class AlarmService : Service() {
 
   private fun startSound() {
     try {
-      val resId = resources.getIdentifier("warning_alarm", "raw", packageName)
+      // הקול לפי השפה והפנייה, ובלעדיו הסירנה. ראה VoiceAlerts.
+      val resId = resources.getIdentifier(VoiceAlerts.alarm(this), "raw", packageName)
       if (resId != 0) {
         val mp = MediaPlayer()
         mp.setAudioAttributes(

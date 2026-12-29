@@ -25,7 +25,9 @@ import { User, isAutoProtectionEnabled } from '../../src/models';
 import { getTripActiveReminderMinutes } from '../../src/notifications/reminderLogic';
 import * as protectionService from '../../src/services/protectionService';
 import { eraseAllData } from '../../src/services/eraseData';
-import { t, LANGUAGES, getLanguage } from '../../src/i18n';
+import { t, LANGUAGES, getLanguage, useAddressForm } from '../../src/i18n';
+import { AddressFormPicker } from '../../src/components/AddressFormPicker';
+import { changeAddressForm } from '../../src/services/addressFormService';
 import { runProtectionTest, TestItem, TestAction } from '../../src/services/protectionTest';
 import {
   DISCLAIMER_INTRO,
@@ -41,6 +43,7 @@ interface ChildDraft {
 
 // Settings (סעיף 19).
 export default function Settings() {
+  useAddressForm();
   const [user, setUser] = useState<User | null>(null);
   const [name, setName] = useState('');
   const [testing, setTesting] = useState(false);
@@ -421,6 +424,18 @@ export default function Settings() {
 
         <Card title={t('השם שלך')} icon="person-circle-outline">
           <TextField label={t('שם פרטי')} value={name} onChangeText={setName} />
+          {getLanguage() === 'he' ? (
+            <>
+              <Text style={styles.addressLabel}>{t('איך לפנות אליך?')}</Text>
+              <AddressFormPicker
+                value={user.addressForm ?? null}
+                onChange={async (form) => {
+                  const updated = await changeAddressForm(form);
+                  if (updated) setUser(updated);
+                }}
+              />
+            </>
+          ) : null}
         </Card>
 
         <Card title={t('ילדים')} icon="happy-outline">
@@ -596,6 +611,14 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
+  addressLabel: {
+    fontSize: theme.typography.body,
+    fontFamily: theme.fonts.medium,
+    color: theme.colors.textPrimary,
+    textAlign: TEXT_START,
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.xs,
+  },
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,

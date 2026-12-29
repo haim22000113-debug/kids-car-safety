@@ -4,7 +4,9 @@ import { Trip, ReminderSettings } from '../models';
 import { config } from '../config';
 import { getReminderDefs, getTripStartNotificationDefs } from './reminderLogic';
 import { AUTO_CALL_SUPPORTED } from '../content/autoCall';
-import { t } from '../i18n';
+import { t, tg, tgHe, AddressForm, getAddressForm } from '../i18n';
+import { alarmSoundFile, firstWarningSoundFile, voiceEnabled, voiceReminderText } from '../content/voiceAlerts';
+import * as UserStorage from '../storage/UserStorage';
 
 export { isReminderDeadlinePassed, getTripActiveReminderMinutes } from './reminderLogic';
 
@@ -77,6 +79,35 @@ export const WARNING_CHANNEL_GENTLE = 'vehicle-warning-gentle-v3';
 /** מהאזהרה השנייה ואילך. */
 export const WARNING_CHANNEL_URGENT = 'vehicle-warning-urgent-v4';
 export const REMINDER_CHANNEL = 'safety-check-v2';
+
+/**
+ * ערוצים עם הקול "אל תשכח את הילדים ברכב" (משוב בודקים ובקשת הבעלים,
+ * 29.12.2026), אחד לכל פנייה, כי צליל של ערוץ קבוע מרגע שנוצר. בעברית בלבד:
+ * בשפות אחרות נשארים הערוצים הקודמים, עם הסירנה והצליל הרגיל.
+ */
+export const WARNING_CHANNEL_GENTLE_VOICE = { male: 'vehicle-warning-gentle-v4-m', female: 'vehicle-warning-gentle-v4-f' };
+export const WARNING_CHANNEL_URGENT_VOICE = { male: 'vehicle-warning-urgent-v5-m', female: 'vehicle-warning-urgent-v5-f' };
+
+export function gentleChannelFor(form: AddressForm = getAddressForm()): string {
+  return voiceEnabled() ? WARNING_CHANNEL_GENTLE_VOICE[form] : WARNING_CHANNEL_GENTLE;
+}
+
+export function urgentChannelFor(form: AddressForm = getAddressForm()): string {
+  return voiceEnabled() ? WARNING_CHANNEL_URGENT_VOICE[form] : WARNING_CHANNEL_URGENT;
+}
+
+/**
+ * הנוסח (זכר/נקבה) נקבע מהמשתמש השמור. התראות נבנות לפעמים מתוך משימת
+ * רקע, כשהאפליקציה עוד לא טענה את המשתמש - ואז העותק בזיכרון עדיין על
+ * ברירת המחדל. קריאה אחת מהדיסק מעדכנת אותו (ראה UserStorage.getUser).
+ */
+async function loadAddressForm(): Promise<void> {
+  try {
+    await UserStorage.getUser();
+  } catch {
+    // נשארים עם מה שבזיכרון.
+  }
+}
 export const STATUS_CHANNEL = 'trip-status-v2';
 
 /**
@@ -111,26 +142,36 @@ export const WARNING_CATEGORY = 'vehicle-warning';
  */
 function iosAlertFields(urgent: boolean, soundOn = true): Partial<Notifications.NotificationContentInput> {
   if (Platform.OS !== 'ios') return {};
+  if (!soundOn) return { interruptionLevel: 'timeSensitive' };
+  const first = firstWarningSoundFile();
   return {
     interruptionLevel: 'timeSensitive',
-    ...(urgent && soundOn ? { sound: 'warning_alarm.wav' } : {}),
+    ...(urgent ? { sound: alarmSoundFile() } : first ? { sound: first } : {}),
   };
 }
 export const ACTION_CONFIRM_SAFE = 'CONFIRM_SAFE';
 
-// בשתי הפלטפורמות: באייפון הכפתור "ראיתי" חשוב אפילו יותר, כי אין שם
-// שיחה אוטומטית - ההתראות הן כל מה שיש.
-{
-  Notifications.setNotificationCategoryAsync(WARNING_CATEGORY, [
-    {
-      identifier: ACTION_CONFIRM_SAFE,
-      buttonTitle: t('ראיתי, אני מטפל'),
-      options: { opensAppToForeground: true },
-    },
-  ]).catch(() => {
+/**
+ * בשתי הפלטפורמות: באייפון הכפתור "ראיתי" חשוב אפילו יותר, כי אין שם
+ * שיחה אוטומטית - ההתראות הן כל מה שיש.
+ *
+ * בעברית הכיתוב תלוי בפנייה ("אני מטפל" / "אני מטפלת"), ולכן הקטגוריה
+ * נרשמת מחדש כשהפנייה משתנה (addressFormService).
+ */
+export async function registerWarningCategory(form: AddressForm = getAddressForm()): Promise<void> {
+  try {
+    await Notifications.setNotificationCategoryAsync(WARNING_CATEGORY, [
+      {
+        identifier: ACTION_CONFIRM_SAFE,
+        buttonTitle: tg('ראיתי, אני מטפל', 'ראיתי, אני מטפלת', undefined, form),
+        options: { opensAppToForeground: true },
+      },
+    ]);
+  } catch {
     // בלי הכפתור ההתראה עדיין עובדת, רק פחות נוחה.
-  });
+  }
 }
+void registerWarningCategory();
 
 if (Platform.OS === 'android') {
   /**
@@ -151,6 +192,39 @@ if (Platform.OS === 'android') {
   }).catch(() => {
     // לא קריטי אם זה נכשל - עדיין ננסה לשלוח התראות רגילות.
   });
+
+  /**
+   * האזהרה הראשונה עם הקול, פעם אחת, ובעוצמת התראה רגילה (בלי audioAttributes
+   * של אזעקה) - הכלל שהראשונה עדינה נשמר. האזעקה אחרי דקה היא החזקה.
+   * יש בדיקה שנכשלת אם קובץ חסר או לא רשום ב-app.json (voiceAlerts.test.ts).
+   */
+  if (voiceEnabled()) {
+    for (const form of ['male', 'female'] as const) {
+      Notifications.setNotificationChannelAsync(WARNING_CHANNEL_GENTLE_VOICE[form], {
+        name: form === 'female' ? 'אזהרה ראשונה (קול בלשון נקבה)' : 'אזהרה ראשונה (קול בלשון זכר)',
+        description: t('התזכורת הראשונה כשזוהתה יציאה מהרכב.'),
+        importance: Notifications.AndroidImportance.HIGH,
+        sound: firstWarningSoundFile(form),
+        enableVibrate: true,
+        vibrationPattern: [0, 300, 150, 300],
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      }).catch(() => {});
+      Notifications.setNotificationChannelAsync(WARNING_CHANNEL_URGENT_VOICE[form], {
+        name: form === 'female' ? 'אזהרה דחופה (קול בלשון נקבה)' : 'אזהרה דחופה (קול בלשון זכר)',
+        description: t('מושמעת כשלא הגיבו לאזהרה הראשונה. מומלץ לא לכבות.'),
+        importance: Notifications.AndroidImportance.MAX,
+        sound: alarmSoundFile(form),
+        enableVibrate: true,
+        vibrationPattern: [0, 600, 300, 600, 300, 600, 300, 600],
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        bypassDnd: true,
+        audioAttributes: {
+          usage: Notifications.AndroidAudioUsage.ALARM,
+          contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+        },
+      }).catch(() => {});
+    }
+  }
 
   /**
    * מהאזהרה השנייה ואילך: עוצמת שעון מעורר.
@@ -254,12 +328,13 @@ export async function scheduleSafetyCheckReminders(
   trip: Trip,
   settings: ReminderSettings
 ): Promise<string[]> {
+  await loadAddressForm();
   const granted = await requestNotificationPermission();
   if (!granted) return [];
 
   const ids: string[] = [];
   for (const reminder of getReminderDefs(settings)) {
-    const channelId = reminder.urgent ? WARNING_CHANNEL_URGENT : REMINDER_CHANNEL;
+    const channelId = reminder.urgent ? urgentChannelFor() : REMINDER_CHANNEL;
     try {
       const id = await Notifications.scheduleNotificationAsync({
         content: {
@@ -380,6 +455,7 @@ export async function scheduleWarningLadder(
   startedAt: number = Date.now(),
   { includeUrgent = true }: { includeUrgent?: boolean } = {}
 ): Promise<string[]> {
+  await loadAddressForm();
   const granted = await requestNotificationPermission();
   if (!granted) return [];
 
@@ -398,19 +474,28 @@ export async function scheduleWarningLadder(
   const steps = [
     {
       at: startedAt + config.FIRST_WARNING_DELAY_SECONDS * 1000,
-      channelId: WARNING_CHANNEL_GENTLE,
-      title: t('רגע לפני שאתה ממשיך'),
-      body: t('בדקת שכל הילדים יצאו מהרכב?'),
+      channelId: gentleChannelFor(),
+      title: tg('רגע לפני שאתה ממשיך', 'רגע לפני שאת ממשיכה'),
+      // מה שהקול אומר (בעברית). בשפות אחרות - השאלה הרגילה.
+      body: voiceReminderText(),
       urgent: false,
     },
     {
       at: startedAt + (config.FIRST_WARNING_DELAY_SECONDS + config.SECOND_WARNING_DELAY_SECONDS) * 1000,
-      channelId: WARNING_CHANNEL_URGENT,
+      channelId: urgentChannelFor(),
       title: t('חשוב לבדוק את הרכב עכשיו'),
       // באייפון אין שיחה אוטומטית - לא מבטיחים אותה. ראה autoCall.ts.
       body: AUTO_CALL_SUPPORTED
-        ? t('לא התקבל אישור. אם לא תאשר, נתקשר לאיש הקשר שלך.')
-        : t('לא התקבל אישור. בדקת שכל הילדים יצאו מהרכב?'),
+        ? tgHe(
+            'אל תשכח את הילדים ברכב! בדקת שכולם יצאו? אם לא תאשר, נתקשר לאיש הקשר שלך.',
+            'אל תשכחי את הילדים ברכב! בדקת שכולם יצאו? אם לא תאשרי, נתקשר לאיש הקשר שלך.',
+            'לא התקבל אישור. אם לא תאשר, נתקשר לאיש הקשר שלך.'
+          )
+        : tgHe(
+            'אל תשכח את הילדים ברכב! בדקת שכולם יצאו?',
+            'אל תשכחי את הילדים ברכב! בדקת שכולם יצאו?',
+            'לא התקבל אישור. בדקת שכל הילדים יצאו מהרכב?'
+          ),
       urgent: true,
     },
   ];
@@ -480,6 +565,7 @@ export async function cancelAllNotifications(): Promise<void> {
  * ערוץ ובאותם שדות כמו אזעקה אמיתית. מחזיר false כשההתראות חסומות.
  */
 export async function sendTestAlarmNotification(): Promise<boolean> {
+  await loadAddressForm();
   if (!(await hasNotificationPermission())) return false;
   try {
     await Notifications.scheduleNotificationAsync({
@@ -490,7 +576,7 @@ export async function sendTestAlarmNotification(): Promise<boolean> {
         priority: Notifications.AndroidNotificationPriority.MAX,
         ...iosAlertFields(true),
       },
-      trigger: Platform.OS === 'android' ? { channelId: WARNING_CHANNEL_URGENT } : null,
+      trigger: Platform.OS === 'android' ? { channelId: urgentChannelFor() } : null,
     });
     return true;
   } catch {

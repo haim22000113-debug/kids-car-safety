@@ -16,7 +16,7 @@ import { cancelReminders } from '../../src/notifications/notificationService';
 import { isReminderDeadlinePassed } from '../../src/notifications/reminderLogic';
 import { callEmergencyContact } from '../../src/services/callService';
 import * as protectionService from '../../src/services/protectionService';
-import { t } from '../../src/i18n';
+import { t, tg } from '../../src/i18n';
 
 // End Trip / Safety Check (סעיף 11-12) - המסך החשוב ביותר במוצר.
 export default function SafetyCheck() {
@@ -51,7 +51,7 @@ export default function SafetyCheck() {
       .catch(() => {
         if (!mounted) return;
         // מסך קריטי ביותר - אף פעם לא נשארים תקועים כאן בלי שום פתח (סעיף 27).
-        setError(t('לא הצלחנו לטעון את פרטי הנסיעה. נסה שוב.'));
+        setError(tg('לא הצלחנו לטעון את פרטי הנסיעה. נסה שוב.', 'לא הצלחנו לטעון את פרטי הנסיעה. נסי שוב.'));
       });
     return () => {
       mounted = false;
@@ -146,8 +146,8 @@ export default function SafetyCheck() {
           <View style={styles.noResponseBanner} accessibilityLiveRegion="polite">
             <Text style={styles.noResponseText}>
               {emergencyContact
-                ? t('לא התקבלה תגובה. בדוק את הרכב עכשיו או צור קשר עם איש הקשר שלך.')
-                : t('לא התקבלה תגובה. בדוק את הרכב עכשיו.')}
+                ? tg('לא התקבלה תגובה. בדוק את הרכב עכשיו או צור קשר עם איש הקשר שלך.', 'לא התקבלה תגובה. בדקי את הרכב עכשיו או צרי קשר עם איש הקשר שלך.')
+                : tg('לא התקבלה תגובה. בדוק את הרכב עכשיו.', 'לא התקבלה תגובה. בדקי את הרכב עכשיו.')}
             </Text>
           </View>
         ) : null}

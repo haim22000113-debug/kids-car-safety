@@ -329,4 +329,14 @@ export const en: Record<string, string> = {
   "הסר איש קשר שני": "Remove second contact",
   "רשות. אם גם אחרי השיחה לאיש הקשר הראשון לא תאשר, נתקשר גם לאדם הזה.": "Optional. If you still don't confirm after the call to your first contact, we'll call this person too.",
   "זה אותו מספר כמו של איש הקשר הראשון": "This is the same number as your first contact",
+  // משוב בודקים (29.12.2026): פנייה בזכר/נקבה, וכפתורי חזרה בהגדרה.
+  "איך לפנות אליך?": "How should we address you?",
+  "כך ינוסחו המסכים, ההתראות וגם הקול של האזהרה. אפשר לשנות בהגדרות.": "This sets the wording of the screens, the notifications and the warning voice. You can change it in Settings.",
+  "חזרה": "Back",
+  "איך לפנות אליך? יש לבחור אחת משתי האפשרויות.": "How should we address you? Please choose one of the two options.",
+  "לדוגמה: יונתן": "For example: Jonathan",
+  "ההרשאה הזו כבר ניתנה.": "This permission is already granted.",
+  "הבא": "Next",
+  "בלשון זכר": "Masculine",
+  "בלשון נקבה": "Feminine",
 };
