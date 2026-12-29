@@ -116,7 +116,12 @@ class CountdownActivity : Activity() {
     }
 
     root.addView(text("לא התקבל אישור", 28f, "#C53030", true))
-    root.addView(text("בדקת שכל הילדים יצאו מהרכב?", 20f, "#1A202C", false))
+    root.addView(
+      text(
+        VehicleDetectionStore.g(this, "אל תשכח את הילדים ברכב! בדקת שכולם יצאו?", "אל תשכחי את הילדים ברכב! בדקת שכולם יצאו?"),
+        20f, "#1A202C", false
+      )
+    )
     // הקול אומר את אותו הדבר (countdown_voice_*), בלשון שההורה בחר.
     root.addView(text("מתקשרים ל$name בעוד", 18f, "#4A5568", false))
 

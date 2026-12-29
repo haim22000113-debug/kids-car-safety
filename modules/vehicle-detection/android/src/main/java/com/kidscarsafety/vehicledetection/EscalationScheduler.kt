@@ -205,8 +205,8 @@ object EscalationScheduler {
     // אף פעם לא "שכחת ילד ברכב".
     val question = VehicleDetectionStore.g(
       context,
-      "בדקת שכל הילדים יצאו מהרכב? אם כן, לחץ \"ראיתי\".",
-      "בדקת שכל הילדים יצאו מהרכב? אם כן, לחצי \"ראיתי\"."
+      "אל תשכח את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחץ \"ראיתי\".",
+      "אל תשכחי את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחצי \"ראיתי\"."
     )
     val body = if (hasContact) {
       question + " " + VehicleDetectionStore.g(context, "אם לא תאשר, נתקשר ל$name.", "אם לא תאשרי, נתקשר ל$name.")
