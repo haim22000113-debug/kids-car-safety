@@ -171,6 +171,11 @@ def build(voice):
     out = intro + silence(PAUSE_AFTER_INTRO) + cycle
     while (len(out) + len(cycle)) / RATE <= MAX_SECONDS and len(out) / RATE < TARGET_SECONDS:
         out += cycle
+    # משפט ארוך שלא נכנס פעם שנייה: משלימים בסירנה עד האורך הרגיל, כדי שהאזעקה
+    # לא תהיה קצרה מדי (ובאייפון, צליל ההתראה הוא כל מה שנשמע).
+    if len(out) / RATE < TARGET_SECONDS:
+        missing = TARGET_SECONDS - len(out) / RATE
+        out += siren(int(missing / (BEEP + GAP)) + 1)[: int(missing * RATE)]
     return out
 
 
