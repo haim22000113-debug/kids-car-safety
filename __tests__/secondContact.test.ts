@@ -14,6 +14,7 @@ jest.mock('../modules/vehicle-detection', () => ({
   configureEscalation: jest.fn(),
   setSecondContact: (name: string, phone: string) => mockSecond(name, phone),
   setLowBatteryPercent: jest.fn(),
+  setAddressForm: jest.fn(),
   setSuppression: jest.fn(),
   consumeSuppressionUsed: () => false,
 }));

@@ -13,6 +13,13 @@ interface Props {
    * רלוונטי כשהמסך נפתח מלחיצה על התראה ולא מניווט רגיל.
    */
   fallback?: string;
+  /**
+   * מילה ליד החץ, למשל "חזרה". בהגדרה הראשונית (משוב בודקים, 29.12) חץ
+   * לבד לא נראה כמו כפתור, והבודקים לא מצאו איך לחזור שלב.
+   */
+  backLabel?: string;
+  /** פעולת חזרה משלו (למשל "חזרה" בתוך אשף ההרשאות). בלי זה - router.back. */
+  onBack?: () => void;
 }
 
 /**
@@ -26,8 +33,12 @@ interface Props {
  *
  * החץ מצביע ימינה כי הממשק כולו בעברית מימין לשמאל.
  */
-export function ScreenHeader({ title, fallback = '/home' }: Props) {
+export function ScreenHeader({ title, fallback = '/home', backLabel, onBack }: Props) {
   const goBack = () => {
+    if (onBack) {
+      onBack();
+      return;
+    }
     // canGoBack מחזיר false כשהמסך נפתח ישירות, למשל מלחיצה על התראה.
     // בלי הבדיקה הזו הלחיצה פשוט לא הייתה עושה כלום.
     if (router.canGoBack()) {
@@ -41,18 +52,19 @@ export function ScreenHeader({ title, fallback = '/home' }: Props) {
     <View style={styles.container}>
       <Pressable
         onPress={goBack}
-        style={styles.backButton}
+        style={[styles.backButton, backLabel ? styles.backButtonWide : null]}
         accessibilityRole="button"
-        accessibilityLabel={t('חזור')}
+        accessibilityLabel={backLabel ?? t('חזור')}
         hitSlop={12}
       >
         <Icon name={ICON_BACK} size={24} color={theme.colors.textPrimary} />
+        {backLabel ? <Text style={styles.backLabel}>{backLabel}</Text> : null}
       </Pressable>
 
       {title ? <Text style={styles.title} numberOfLines={1}>{title}</Text> : null}
 
       {/* מרווח באותו רוחב של הכפתור, כדי שהכותרת תישאר ממורכזת באמת. */}
-      <View style={styles.backButton} />
+      <View style={[styles.backButton, backLabel ? styles.backButtonWide : null]} />
     </View>
   );
 }
@@ -71,6 +83,18 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  backButtonWide: {
+    width: undefined,
+    minWidth: 96,
+    flexDirection: 'row',
+    gap: 4,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  backLabel: {
+    fontSize: theme.typography.body,
+    fontFamily: theme.fonts.medium,
+    color: theme.colors.textPrimary,
   },
   title: {
     flex: 1,

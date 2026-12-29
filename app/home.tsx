@@ -29,7 +29,9 @@ import { IconBadge } from '../src/components/Card';
 import { getWarningToAskAbout } from '../src/services/warningFeedback';
 import { getProtectionStatus, MissingPart } from '../src/services/protectionStatus';
 import * as locationService from '../src/services/locationService';
-import { t } from '../src/i18n';
+import { getLanguage, t, tg, useAddressForm } from '../src/i18n';
+import { AddressFormPicker } from '../src/components/AddressFormPicker';
+import { changeAddressForm } from '../src/services/addressFormService';
 
 /** שמות הילדים שההורה בחר לנסיעה. ריק אם סימן "הילדים לא איתי". */
 function tripChildNames(trip: Trip, user: User): string[] {
@@ -74,6 +76,7 @@ function missingLabel(part: MissingPart): string {
 
 // Home (סעיף 8).
 export default function Home() {
+  useAddressForm();
   const [user, setUser] = useState<User | null>(null);
   const [activeTrip, setActiveTrip] = useState<Trip | null>(null);
   /** נסיעה ידנית שהסתיימה ומחכה לאישור שהילדים יצאו. */
@@ -162,7 +165,7 @@ export default function Home() {
       }
     } catch {
       // סעיף 27 - Error Handling: לא נשארים על מסך ריק/תקוע, מציעים לנסות שוב.
-      setError(t('לא הצלחנו לטעון את הנתונים שלך. נסה שוב.'));
+      setError(tg('לא הצלחנו לטעון את הנתונים שלך. נסה שוב.', 'לא הצלחנו לטעון את הנתונים שלך. נסי שוב.'));
       setLoading(false);
     }
   }, []);
@@ -338,6 +341,7 @@ export default function Home() {
     },
   }[level];
   const needsAction = !!pendingTrip || autoNeedsAttention;
+  const askAddressForm = getLanguage() === 'he' && !user.addressForm;
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -378,10 +382,10 @@ export default function Home() {
                 style={({ pressed }) => [styles.statusAction, { backgroundColor: status.bg }, pressed && styles.pressed]}
                 onPress={() => router.push(level === 'off' ? '/settings' : '/permissions')}
                 accessibilityRole="button"
-                accessibilityLabel={level === 'off' ? t('הפעל הגנה אוטומטית') : t('הגדר הרשאות')}
+                accessibilityLabel={level === 'off' ? tg('הפעל הגנה אוטומטית', 'הפעילי הגנה אוטומטית') : tg('הגדר הרשאות', 'הגדירי הרשאות')}
               >
                 <Text style={[styles.statusActionText, { color: status.fg }]}>
-                  {level === 'off' ? t('הפעל מחדש') : level === 'partial' ? t('תקן עכשיו') : t('הגדר הרשאות')}
+                  {level === 'off' ? tg('הפעל מחדש', 'הפעילי מחדש') : level === 'partial' ? tg('תקן עכשיו', 'תקני עכשיו') : tg('הגדר הרשאות', 'הגדירי הרשאות')}
                 </Text>
                 <Icon name={ICON_FORWARD} size={16} color={status.fg} />
               </Pressable>
@@ -393,15 +397,33 @@ export default function Home() {
                 style={({ pressed }) => [styles.batteryRow, pressed && styles.pressed]}
                 onPress={() => router.push('/permissions')}
                 accessibilityRole="button"
-                accessibilityLabel={t('הגדרות הטלפון עלולות לעכב את האזהרות. לחץ לתיקון')}
+                accessibilityLabel={tg('הגדרות הטלפון עלולות לעכב את האזהרות. לחץ לתיקון', 'הגדרות הטלפון עלולות לעכב את האזהרות. לחצי לתיקון')}
               >
                 <Icon name="warning" size={18} color={theme.colors.warning} />
                 <Text style={styles.batteryText}>{t('הגדרות הטלפון עלולות לעכב את האזהרות')}</Text>
-                <Text style={styles.batteryFix}>{t('תקן')}</Text>
+                <Text style={styles.batteryFix}>{tg('תקן', 'תקני')}</Text>
               </Pressable>
             ) : null}
           </View>
         )}
+
+        {askAddressForm ? (
+          // משוב בודקים (29.12.2026): משתמשים שהתקינו לפני שהשאלה נוספה
+          // להגדרה הראשונית נשאלים פעם אחת כאן. אחרי הבחירה הכרטיס נעלם.
+          <View style={styles.addressCard}>
+            <Text style={styles.addressTitle}>{t('איך לפנות אליך?')}</Text>
+            <Text style={styles.addressBody}>
+              {t('כך ינוסחו המסכים, ההתראות וגם הקול של האזהרה. אפשר לשנות בהגדרות.')}
+            </Text>
+            <AddressFormPicker
+              value={null}
+              onChange={async (form) => {
+                const updated = await changeAddressForm(form);
+                if (updated) setUser(updated);
+              }}
+            />
+          </View>
+        ) : null}
 
         {needsAction ? (
           // הכרטיס האדום. קודם נסיעה שמחכה לאישור הוצגה כ"בנסיעה פעילה",
@@ -415,7 +437,7 @@ export default function Home() {
                 : router.navigate('/warning')
             }
             accessibilityRole="button"
-            accessibilityLabel={t('נסיעה ממתינה לאישור. לחץ לאישור')}
+            accessibilityLabel={tg('נסיעה ממתינה לאישור. לחץ לאישור', 'נסיעה ממתינה לאישור. לחצי לאישור')}
           >
             <View style={styles.statusRow}>
               <IconBadge name="alert" color={theme.colors.textOnPrimary} background={theme.colors.danger} size={48} />
@@ -425,7 +447,7 @@ export default function Home() {
               </View>
             </View>
             <View style={styles.pendingButton}>
-              <Text style={styles.pendingButtonText}>{t('אשר עכשיו')}</Text>
+              <Text style={styles.pendingButtonText}>{tg('אשר עכשיו', 'אשרי עכשיו')}</Text>
             </View>
           </Pressable>
         ) : (
@@ -452,7 +474,7 @@ export default function Home() {
             style={({ pressed }) => [styles.notWithMeBanner, pressed && styles.pressed]}
             onPress={cancelNotWithMe}
             accessibilityRole="button"
-            accessibilityLabel={t('הילדים לא איתך {when}, לחץ לביטול', { when: notWithMeLabel })}
+            accessibilityLabel={tg('הילדים לא איתך {when}, לחץ לביטול', 'הילדים לא איתך {when}, לחצי לביטול', { when: notWithMeLabel })}
           >
             <Icon name="people-outline" size={18} color={theme.colors.warning} />
             <Text style={styles.notWithMeText}>{t('הילדים לא איתך {when}', { when: notWithMeLabel })}</Text>
@@ -470,7 +492,7 @@ export default function Home() {
             style={({ pressed }) => [styles.history, pressed && styles.pressed]}
             onPress={() => router.push('/history')}
             accessibilityRole="button"
-            accessibilityLabel={t('פעולות אחרונות. לחץ לכל ההיסטוריה')}
+            accessibilityLabel={tg('פעולות אחרונות. לחץ לכל ההיסטוריה', 'פעולות אחרונות. לחצי לכל ההיסטוריה')}
           >
             <View style={styles.historyHeader}>
               <Text style={styles.historyTitle}>{t('נסיעות אחרונות')}</Text>
@@ -501,7 +523,7 @@ export default function Home() {
 
       <View style={styles.footer}>
         <Button
-          title={activeTrip ? t('המשך נסיעה פעילה') : t('התחל נסיעה')}
+          title={activeTrip ? t('המשך נסיעה פעילה') : tg('התחל נסיעה', 'התחילי נסיעה')}
           icon="car-sport"
           loading={starting}
           onPress={
@@ -528,7 +550,7 @@ export default function Home() {
           <View style={styles.modalCard}>
             <IconBadge name="people" color={theme.colors.primary} background={theme.colors.primarySoft} size={56} />
             <Text style={styles.modalTitle}>{t('הילדים לא איתך?')}</Text>
-            <Text style={styles.modalBody}>{t('לא נזהיר אותך בסוף הנסיעה. בחר לכמה זמן:')}</Text>
+            <Text style={styles.modalBody}>{tg('לא נזהיר אותך בסוף הנסיעה. בחר לכמה זמן:', 'לא נזהיר אותך בסוף הנסיעה. בחרי לכמה זמן:')}</Text>
             <Button
               title={t('רק לנסיעה הבאה')}
               onPress={() => onNotWithMeOption('trip')}
@@ -549,6 +571,27 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  addressCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+    ...theme.shadows.card,
+  },
+  addressTitle: {
+    fontSize: theme.typography.body,
+    fontFamily: theme.fonts.bold,
+    color: theme.colors.textPrimary,
+    textAlign: TEXT_START,
+  },
+  addressBody: {
+    fontSize: theme.typography.caption,
+    fontFamily: theme.fonts.regular,
+    color: theme.colors.textSecondary,
+    textAlign: TEXT_START,
+    marginTop: theme.spacing.xs,
+    marginBottom: theme.spacing.sm,
+  },
   container: { flex: 1, backgroundColor: theme.colors.background },
   content: { padding: theme.spacing.lg, paddingBottom: theme.spacing.md },
   pressed: { opacity: 0.8 },

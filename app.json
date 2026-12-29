@@ -15,7 +15,13 @@
           "icon": "./assets/notification-icon.png",
           "color": "#2F5BEA",
           "sounds": [
-            "./assets/warning_alarm.wav"
+            "./assets/warning_alarm.wav",
+            "./assets/alarm_voice_male.wav",
+            "./assets/alarm_voice_female.wav",
+            "./assets/countdown_voice_male.wav",
+            "./assets/countdown_voice_female.wav",
+            "./assets/first_voice_male.wav",
+            "./assets/first_voice_female.wav"
           ]
         }
       ],

@@ -12,12 +12,19 @@ import android.content.Context
  * שיש ילד ברכב. התרגומים לערבית ולרוסית צריכים בדיקה של דובר שפת אם.
  *
  * {name}, {seconds}, {percent} מוחלפים בערכים.
+ *
+ * heF: הנוסח העברי בלשון נקבה (משוב בודקים, 29.12.2026), כשההורה בחר בו.
+ * בלי heF - אותו נוסח לשניהם. בשאר השפות אין הבדל.
+ *
+ * "voice_reminder" ושני הטקסטים של ההתראה הראשונה בעברית הם מה שהקול אומר
+ * ("אל תשכח את הילדים ברכב!", בקשת הבעלים). תזכורת ואחריה שאלה - לא האשמה.
+ * הקול קיים רק בעברית, ולכן בשאר השפות הטקסט נשאר השאלה הרגילה.
  */
 object NativeTexts {
 
-  private class Tr(val he: String, val en: String, val ru: String, val ar: String)
+  private class Tr(val he: String, val en: String, val ru: String, val ar: String, val heF: String?)
 
-  private fun tr(he: String, en: String, ru: String, ar: String) = Tr(he, en, ru, ar)
+  private fun tr(he: String, en: String, ru: String, ar: String, heF: String? = null) = Tr(he, en, ru, ar, heF)
 
   private val TEXTS: Map<String, Tr> = mapOf(
     "contact_fallback" to tr(
@@ -28,18 +35,21 @@ object NativeTexts {
     ),
     "ack" to tr(
       he = "ראיתי, אני מטפל",
+      heF = "ראיתי, אני מטפלת",
       en = "I saw it, I'm on it",
       ru = "Вижу, уже проверяю",
       ar = "رأيت، أنا أتولى الأمر",
     ),
     "ack_cancel_call" to tr(
       he = "ראיתי — בטל שיחה",
+      heF = "ראיתי — בטלי שיחה",
       en = "I saw it — cancel the call",
       ru = "Вижу — отменить звонок",
       ar = "رأيت — ألغِ المكالمة",
     ),
     "call_now" to tr(
       he = "התקשר עכשיו",
+      heF = "התקשרי עכשיו",
       en = "Call now",
       ru = "Позвонить сейчас",
       ar = "اتصل الآن",
@@ -68,6 +78,13 @@ object NativeTexts {
       ru = "Звоним: {name}, через {seconds} сек.",
       ar = "سنتصل بـ{name} خلال {seconds} ثانية",
     ),
+    "voice_reminder" to tr(
+      he = "אל תשכח את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחץ \"ראיתי\".",
+      heF = "אל תשכחי את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחצי \"ראיתי\".",
+      en = "Did you check that all the children are out of the car?",
+      ru = "Вы проверили, что все дети вышли из машины?",
+      ar = "هل تأكدت من أن جميع الأطفال خرجوا من السيارة؟",
+    ),
     "urgent_title" to tr(
       he = "חשוב לבדוק את הרכב עכשיו",
       en = "Please check the car now",
@@ -75,7 +92,8 @@ object NativeTexts {
       ar = "من المهم أن تتحقق من السيارة الآن",
     ),
     "urgent_body_contact" to tr(
-      he = "לא התקבל אישור. אם לא תאשר, נתקשר ל{name}.",
+      he = "אל תשכח את הילדים ברכב! בדקת שכולם יצאו? אם לא תאשר, נתקשר ל{name}.",
+      heF = "אל תשכחי את הילדים ברכב! בדקת שכולם יצאו? אם לא תאשרי, נתקשר ל{name}.",
       en = "No confirmation received. If you don't confirm, we'll call {name}.",
       ru = "Нет подтверждения. Если вы не подтвердите, мы позвоним: {name}.",
       ar = "لم يصل أي تأكيد. إذا لم تؤكد، سنتصل بـ{name}.",
@@ -88,6 +106,7 @@ object NativeTexts {
     ),
     "follow_up_body_next" to tr(
       he = "ניסינו להתקשר ל{name}. אם לא תאשר, נתקשר גם ל{second}.",
+      heF = "ניסינו להתקשר ל{name}. אם לא תאשרי, נתקשר גם ל{second}.",
       en = "We tried to call {name}. If you don't confirm, we'll also call {second}.",
       ru = "Мы пытались позвонить: {name}. Если вы не подтвердите, мы позвоним ещё: {second}.",
       ar = "حاولنا الاتصال بـ{name}. إذا لم تؤكد، سنتصل أيضًا بـ{second}.",
@@ -118,6 +137,7 @@ object NativeTexts {
     ),
     "tap_to_call" to tr(
       he = "לחץ כדי להתקשר ל{name}",
+      heF = "לחצי כדי להתקשר ל{name}",
       en = "Tap to call {name}",
       ru = "Нажмите, чтобы позвонить: {name}",
       ar = "اضغط للاتصال بـ{name}",
@@ -131,6 +151,8 @@ object NativeTexts {
     "test_body" to tr(
       he = "זו רק בדיקה, אין שום דבר לעשות. כך תישמע האזעקה אם לא תאשר שראית את ההתראה אחרי יציאה מהרכב. " +
         "נסה להוריד את וילון ההתראות או לנעול את המסך - הצליל ממשיך.",
+      heF = "זו רק בדיקה, אין שום דבר לעשות. כך תישמע האזעקה אם לא תאשרי שראית את ההתראה אחרי יציאה מהרכב. " +
+        "נסי להוריד את וילון ההתראות או לנעול את המסך - הצליל ממשיך.",
       en = "This is only a test, there's nothing to do. This is how the alarm will sound if you don't confirm " +
         "that you saw the alert after leaving the car. Try pulling down the notification shade or locking the screen - the sound keeps going.",
       ru = "Это только проверка, ничего делать не нужно. Так будет звучать сигнал, если вы не подтвердите, " +
@@ -140,6 +162,7 @@ object NativeTexts {
     ),
     "stop_test" to tr(
       he = "עצור בדיקה",
+      heF = "עצרי בדיקה",
       en = "Stop test",
       ru = "Остановить проверку",
       ar = "أوقف الاختبار",
@@ -176,6 +199,7 @@ object NativeTexts {
     ),
     "health_body" to tr(
       he = "חסרה הרשאה או הגדרה, ולכן אזהרה עלולה לא להגיע. לחץ כדי לתקן.",
+      heF = "חסרה הרשאה או הגדרה, ולכן אזהרה עלולה לא להגיע. לחצי כדי לתקן.",
       en = "A permission or setting is missing, so a warning might not arrive. Tap to fix.",
       ru = "Не хватает разрешения или настройки, поэтому предупреждение может не прийти. Нажмите, чтобы исправить.",
       ar = "ينقص إذن أو إعداد، لذلك قد لا يصل التحذير. اضغط للإصلاح.",
@@ -211,13 +235,15 @@ object NativeTexts {
       ar = "لحظة من فضلك",
     ),
     "gentle_text" to tr(
-      he = "יצאת מהרכב — בדקת שכל הילדים יצאו?",
+      he = "אל תשכח את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחץ \"ראיתי\".",
+      heF = "אל תשכחי את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחצי \"ראיתי\".",
       en = "Out of the car — did you check that all the children got out?",
       ru = "Вышли из машины — вы проверили, что все дети вышли?",
       ar = "خرجت من السيارة — هل تأكدت من خروج جميع الأطفال؟",
     ),
     "gentle_big" to tr(
-      he = "יצאת מהרכב — בדקת שכל הילדים יצאו? הקש כדי לאשר.",
+      he = "אל תשכח את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחץ \"ראיתי\".",
+      heF = "אל תשכחי את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחצי \"ראיתי\".",
       en = "Out of the car — did you check that all the children got out? Tap to confirm.",
       ru = "Вышли из машины — вы проверили, что все дети вышли? Нажмите, чтобы подтвердить.",
       ar = "خرجت من السيارة — هل تأكدت من خروج جميع الأطفال؟ اضغط للتأكيد.",
@@ -243,7 +269,7 @@ object NativeTexts {
       AppLanguage.EN -> entry.en
       AppLanguage.RU -> entry.ru
       AppLanguage.AR -> entry.ar
-      else -> entry.he
+      else -> if (entry.heF != null && VehicleDetectionStore.isFemale(context)) entry.heF else entry.he
     }
     for ((name, value) in args) text = text.replace("{$name}", value.toString())
     return text

@@ -261,7 +261,7 @@ object EscalationScheduler {
     } else if (hasContact) {
       NativeTexts.get(context, "urgent_body_contact", "name" to name)
     } else {
-      NativeTexts.get(context, "check_children")
+      NativeTexts.get(context, "voice_reminder")
     }
 
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)

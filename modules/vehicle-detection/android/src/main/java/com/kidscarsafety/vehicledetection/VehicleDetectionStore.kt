@@ -13,6 +13,18 @@ import org.json.JSONObject
  * ה-JavaScript קורא את מה שנרשם ומגיב בהתאם.
  */
 object VehicleDetectionStore {
+
+  // ---------- פנייה להורה (משוב בודקים, 29.12.2026) ----------
+
+  /** "male" / "female". ה-JS מסנכרן (setAddressForm). בלי ערך - זכר, כמו קודם. */
+  private const val KEY_ADDRESS_FORM = "address_form"
+
+  fun setAddressForm(context: Context, form: String) {
+    prefs(context).edit().putString(KEY_ADDRESS_FORM, if (form == "female") "female" else "male").apply()
+  }
+
+  fun isFemale(context: Context): Boolean = prefs(context).getString(KEY_ADDRESS_FORM, "male") == "female"
+
   private const val PREFS = "vehicle_detection_prefs"
 
   private const val KEY_LAST_EVENT = "last_event"

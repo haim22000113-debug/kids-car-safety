@@ -12,7 +12,7 @@ import { TripState } from '../src/models/TripState';
 import * as tripStateService from '../src/services/tripStateService';
 import * as protectionService from '../src/services/protectionService';
 import { callEmergencyContact } from '../src/services/callService';
-import { t } from '../src/i18n';
+import { t, tg, useAddressForm } from '../src/i18n';
 
 /**
  * מסך האזהרה (סעיפים 15, 50).
@@ -22,6 +22,7 @@ import { t } from '../src/i18n';
  * (סעיף 16). והשאלה מנוסחת כבדיקה, לא כהאשמה.
  */
 export default function Warning() {
+  useAddressForm();
   const [contact, setContact] = useState<EmergencyContact | undefined>();
   const [showHelp, setShowHelp] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -85,7 +86,7 @@ export default function Warning() {
             <Text style={styles.noContact}>{t('לא הוגדר איש קשר לחירום.')}</Text>
           )}
           <Button
-            title={t('חזור לרכב')}
+            title={tg('חזור לרכב', 'חזרי לרכב')}
             variant="secondary"
             onPress={() => setShowHelp(false)}
             style={styles.gap}
@@ -100,22 +101,22 @@ export default function Warning() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.content}>
         <IconBadge name="warning" color={theme.colors.danger} background={theme.colors.dangerSoft} size={88} halo />
-        <Text style={[styles.title, styles.titleAfterIcon]}>{t('רגע לפני שאתה ממשיך')}</Text>
-        <Text style={styles.body}>{t('הנסיעה עדיין פתוחה ואתה מתרחק מאזור העצירה.')}</Text>
+        <Text style={[styles.title, styles.titleAfterIcon]}>{tg('רגע לפני שאתה ממשיך', 'רגע לפני שאת ממשיכה')}</Text>
+        <Text style={styles.body}>{tg('הנסיעה עדיין פתוחה ואתה מתרחק מאזור העצירה.', 'הנסיעה עדיין פתוחה ואת מתרחקת מאזור העצירה.')}</Text>
         <View style={styles.questionCard}>
           <Text style={styles.question}>{t('בדקת שכל הילדים יצאו מהרכב?')}</Text>
         </View>
         {contact ? (
           <Text style={styles.callNote}>
             {AUTO_CALL_SUPPORTED
-              ? t('אם לא תאשר תוך ארבע דקות מהזיהוי, נתקשר ל{name}.', { name: contact.name })
-              : t('צריך עזרה? "אני צריך עזרה" מתקשר ל{name} בלחיצה אחת.', { name: contact.name })}
+              ? tg('אם לא תאשר תוך ארבע דקות מהזיהוי, נתקשר ל{name}.', 'אם לא תאשרי תוך ארבע דקות מהזיהוי, נתקשר ל{name}.', { name: contact.name })
+              : tg('צריך עזרה? "אני צריך עזרה" מתקשר ל{name} בלחיצה אחת.', 'צריכה עזרה? "אני צריכה עזרה" מתקשר ל{name} בלחיצה אחת.', { name: contact.name })}
           </Text>
         ) : null}
       </View>
       <View style={styles.footer}>
-        <Button title={t('ראיתי, אני מטפל')} icon="checkmark-circle" onPress={onConfirm} loading={busy} style={styles.gap} />
-        <Button title={t('אני צריך עזרה')} icon="call-outline" variant="secondary" onPress={onNeedHelp} />
+        <Button title={tg('ראיתי, אני מטפל', 'ראיתי, אני מטפלת')} icon="checkmark-circle" onPress={onConfirm} loading={busy} style={styles.gap} />
+        <Button title={tg('אני צריך עזרה', 'אני צריכה עזרה')} icon="call-outline" variant="secondary" onPress={onNeedHelp} />
       </View>
     </SafeAreaView>
   );

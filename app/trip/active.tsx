@@ -17,7 +17,7 @@ import {
   cancelReminders,
 } from '../../src/notifications/notificationService';
 import * as protectionService from '../../src/services/protectionService';
-import { t } from '../../src/i18n';
+import { t, tg } from '../../src/i18n';
 
 // Active Trip (סעיף 10).
 export default function ActiveTrip() {
@@ -64,7 +64,7 @@ export default function ActiveTrip() {
       })
       .catch(() => {
         if (!mounted) return;
-        setError(t('לא הצלחנו לטעון את הנסיעה. נסה שוב.'));
+        setError(tg('לא הצלחנו לטעון את הנסיעה. נסה שוב.', 'לא הצלחנו לטעון את הנסיעה. נסי שוב.'));
       });
     return () => {
       mounted = false;
@@ -138,7 +138,7 @@ export default function ActiveTrip() {
         <Text style={styles.hint}>{t('אנחנו נזכיר לך לבדוק את הרכב בסיום הנסיעה.')}</Text>
       </View>
       <View style={styles.footer}>
-        <Button title={t('סיים נסיעה')} icon="flag" onPress={onEndTrip} loading={ending} />
+        <Button title={tg('סיים נסיעה', 'סיימי נסיעה')} icon="flag" onPress={onEndTrip} loading={ending} />
       </View>
     </SafeAreaView>
   );

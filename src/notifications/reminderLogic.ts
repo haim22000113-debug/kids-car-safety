@@ -1,5 +1,6 @@
 import { ReminderSettings, DEFAULT_TRIP_ACTIVE_REMINDER_MINUTES } from '../models';
-import { t } from '../i18n';
+import { t, tg, tgHe } from '../i18n';
+import { voiceReminderText } from '../content/voiceAlerts';
 
 export interface ReminderDef {
   minutes: number;
@@ -31,8 +32,21 @@ export interface TripStartNotificationDef {
 export function getReminderDefs(settings: ReminderSettings): ReminderDef[] {
   return [
     { minutes: settings.firstReminderMinutes, body: t('בדקת שהילדים יצאו מהרכב?'), urgent: false },
-    { minutes: settings.secondReminderMinutes, body: t('חשוב לבדוק את הרכב עכשיו.'), urgent: true },
-    { minutes: settings.thirdReminderMinutes, body: t('לא התקבלה תגובה. בדוק את הרכב.'), urgent: true },
+    // הדחופות מנגנות את הקול של האזעקה, ולכן בעברית הטקסט שלהן הוא מה שהקול אומר.
+    {
+      minutes: settings.secondReminderMinutes,
+      body: tgHe(voiceReminderText('male'), voiceReminderText('female'), 'חשוב לבדוק את הרכב עכשיו.'),
+      urgent: true,
+    },
+    {
+      minutes: settings.thirdReminderMinutes,
+      body: tgHe(
+        `לא התקבלה תגובה. ${voiceReminderText('male')}`,
+        `לא התקבלה תגובה. ${voiceReminderText('female')}`,
+        'לא התקבלה תגובה. בדוק את הרכב.'
+      ),
+      urgent: true,
+    },
   ];
 }
 
@@ -72,7 +86,7 @@ export function getTripStartNotificationDefs(
     {
       minutes: getTripActiveReminderMinutes(settings),
       title: t('הנסיעה עדיין פעילה'),
-      body: t('הגעת ליעד? בדוק שכל הילדים יצאו מהרכב.'),
+      body: tg('הגעת ליעד? בדוק שכל הילדים יצאו מהרכב.', 'הגעת ליעד? בדקי שכל הילדים יצאו מהרכב.'),
       sticky: false,
       useSound: true,
     },

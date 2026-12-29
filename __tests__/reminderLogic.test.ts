@@ -12,8 +12,9 @@ describe('getReminderDefs', () => {
     const defs = getReminderDefs(DEFAULT_REMINDER_SETTINGS);
     expect(defs).toHaveLength(3);
     expect(defs[0].body).toBe('בדקת שהילדים יצאו מהרכב?');
-    expect(defs[1].body).toBe('חשוב לבדוק את הרכב עכשיו.');
-    expect(defs[2].body).toBe('לא התקבלה תגובה. בדוק את הרכב.');
+    // הדחופות מנגנות את הקול, ולכן בעברית הטקסט שלהן הוא מה שהקול אומר.
+    expect(defs[1].body).toBe('אל תשכח את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחץ "ראיתי".');
+    expect(defs[2].body).toBe('לא התקבלה תגובה. אל תשכח את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחץ "ראיתי".');
   });
 
   it('הראשונה עדינה, השתיים שאחריה בעוצמת אזעקה', () => {

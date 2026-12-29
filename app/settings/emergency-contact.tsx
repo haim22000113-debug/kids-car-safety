@@ -14,10 +14,11 @@ import { trackEvent } from '../../src/analytics/analyticsService';
 import { AnalyticsEvent } from '../../src/analytics/events';
 import { syncNativeConfig } from '../../src/services/protectionService';
 import { buildContactBriefing } from '../../src/content/contactBriefing';
-import { t } from '../../src/i18n';
+import { t, tg, useAddressForm } from '../../src/i18n';
 
 // Emergency Contact (סעיף 15) - נגיש גם מ-Onboarding וגם מ-Settings.
 export default function EmergencyContact() {
+  useAddressForm();
   const params = useLocalSearchParams<{ fromOnboarding?: string; which?: string }>();
   const fromOnboarding = params.fromOnboarding === '1';
   /** אותו מסך לאיש הקשר השני (מההגדרות בלבד). */
@@ -33,8 +34,8 @@ export default function EmergencyContact() {
   const [briefing, setBriefing] = useState<string | null>(null);
 
   useEffect(() => {
-    // כשמגיעים מ-Settings (לא מ-Onboarding) - טוענים איש קשר קיים אם יש.
-    if (fromOnboarding) return;
+    // טוענים איש קשר קיים אם יש: מההגדרות, וגם בהגדרה הראשונית כשחוזרים
+    // לשלב הזה או כשההגדרה נקטעה באמצע (משוב בודקים, 29.12.2026).
     UserStorage.getUser().then((user) => {
       const existing = isSecond ? user?.secondContact : user?.emergencyContact;
       if (existing) {
@@ -49,7 +50,7 @@ export default function EmergencyContact() {
     const trimmedName = name.trim();
     const trimmedPhone = phone.trim();
     if (!trimmedName || !trimmedPhone) {
-      setError(t('אנא מלא שם ומספר טלפון'));
+      setError(tg('אנא מלא שם ומספר טלפון', 'אנא מלאי שם ומספר טלפון'));
       return;
     }
     if (trimmedPhone.replace(/[^0-9]/g, '').length < 9) {
@@ -83,7 +84,8 @@ export default function EmergencyContact() {
    * ממנו הרשאות - רק קישור קטן "הגדר הרשאות" בכרטיס ההגנה.
    */
   const toPermissions = () =>
-    router.replace({ pathname: '/permissions', params: { fromOnboarding: '1' } });
+    // push ולא replace, כדי ש"חזרה" ממסך ההרשאות תגיע לכאן.
+    router.push({ pathname: '/permissions', params: { fromOnboarding: '1' } });
 
   const finish = () => {
     if (fromOnboarding) {
@@ -110,11 +112,12 @@ export default function EmergencyContact() {
   if (briefing) {
     return (
       <FormScreen
-        showBack={false}
-        backFallback="/settings"
+        showBack={fromOnboarding}
+        backLabel={t('חזרה')}
+        backFallback="/onboarding/children"
         footer={
           <>
-            <Button title={t('שלח הודעה ל{name}', { name: name.trim() })} icon="share-social-outline" onPress={sendBriefing} />
+            <Button title={tg('שלח הודעה ל{name}', 'שלחי הודעה ל{name}', { name: name.trim() })} icon="share-social-outline" onPress={sendBriefing} />
             <Button title={t('המשך')} variant="ghost" onPress={finish} style={styles.skipButton} />
           </>
         }
@@ -124,8 +127,14 @@ export default function EmergencyContact() {
           title={t('כדאי לספר ל{name}', { name: name.trim() })}
           subtitle={
             AUTO_CALL_SUPPORTED
-              ? t('אם האפליקציה תתקשר, השיחה תגיע מהמספר שלך ואף אחד לא ידבר. שלח הודעה קצרה שמסבירה מה לעשות אם זה קורה:')
-              : t('שלח הודעה קצרה שמסבירה למה אולי תתקשר מתוך האפליקציה:')
+              ? tg(
+                  'אם האפליקציה תתקשר, השיחה תגיע מהמספר שלך ואף אחד לא ידבר. שלח הודעה קצרה שמסבירה מה לעשות אם זה קורה:',
+                  'אם האפליקציה תתקשר, השיחה תגיע מהמספר שלך ואף אחד לא ידבר. שלחי הודעה קצרה שמסבירה מה לעשות אם זה קורה:'
+                )
+              : tg(
+                  'שלח הודעה קצרה שמסבירה למה אולי תתקשר מתוך האפליקציה:',
+                  'שלחי הודעה קצרה שמסבירה למה אולי תתקשרי מתוך האפליקציה:'
+                )
           }
         />
         <Text style={styles.preview}>{briefing}</Text>
@@ -146,13 +155,14 @@ export default function EmergencyContact() {
 
   return (
     <FormScreen
-      showBack={!fromOnboarding}
-      backFallback="/settings"
+      showBack
+      backLabel={fromOnboarding ? t('חזרה') : undefined}
+      backFallback={fromOnboarding ? '/onboarding/children' : '/settings'}
       footer={
         <>
           <Button title={t('שמור')} onPress={onSave} loading={saving} />
           {fromOnboarding ? (
-            <Button title={t('דלג לבינתיים')} variant="ghost" onPress={onSkip} style={styles.skipButton} />
+            <Button title={tg('דלג לבינתיים', 'דלגי לבינתיים')} variant="ghost" onPress={onSkip} style={styles.skipButton} />
           ) : null}
           {canRemove ? (
             <Button title={t('הסר איש קשר שני')} variant="ghost" onPress={onRemove} style={styles.skipButton} />
@@ -165,9 +175,15 @@ export default function EmergencyContact() {
         title={isSecond ? t('איש קשר שני') : t('איש קשר לחירום')}
         subtitle={
           isSecond
-            ? t('רשות. אם גם אחרי השיחה לאיש הקשר הראשון לא תאשר, נתקשר גם לאדם הזה.')
+            ? tg(
+                'רשות. אם גם אחרי השיחה לאיש הקשר הראשון לא תאשר, נתקשר גם לאדם הזה.',
+                'רשות. אם גם אחרי השיחה לאיש הקשר הראשון לא תאשרי, נתקשר גם לאדם הזה.'
+              )
             : AUTO_CALL_SUPPORTED
-              ? t('אם לא תאשר שראית את ההתראות תוך ארבע דקות, נתקשר לאדם הזה.')
+              ? tg(
+                  'אם לא תאשר שראית את ההתראות תוך ארבע דקות, נתקשר לאדם הזה.',
+                  'אם לא תאשרי שראית את ההתראות תוך ארבע דקות, נתקשר לאדם הזה.'
+                )
               : t('בזמן אזהרה, לחיצה אחת תתקשר לאדם הזה. באייפון האפליקציה לא יכולה להתקשר בעצמה.')
         }
         step={fromOnboarding ? 3 : undefined}

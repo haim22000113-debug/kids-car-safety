@@ -6,7 +6,7 @@ import { hasNotificationPermission, sendTestAlarmNotification } from '../notific
 import { UserStorage } from '../storage';
 import { isAutoProtectionEnabled } from '../models';
 import { AUTO_CALL_SUPPORTED } from '../content/autoCall';
-import { t } from '../i18n';
+import { t, tg } from '../i18n';
 
 /**
  * "בדוק את ההגנה" (בקשת הבעלים, 24.11).
@@ -72,7 +72,7 @@ export function buildTestReport(input: TestInput): TestItem[] {
     if (input.alarm.dndOn) {
       items.push({
         ok: false,
-        text: t('"נא לא להפריע" דלוק. ודא שבהגדרות שלו אזעקות מותרות, אחרת האזהרה עלולה להיות שקטה.'),
+        text: tg('"נא לא להפריע" דלוק. ודא שבהגדרות שלו אזעקות מותרות, אחרת האזהרה עלולה להיות שקטה.', '"נא לא להפריע" דלוק. ודאי שבהגדרות שלו אזעקות מותרות, אחרת האזהרה עלולה להיות שקטה.'),
         action: 'notificationSettings',
       });
     }
@@ -91,7 +91,7 @@ export function buildTestReport(input: TestInput): TestItem[] {
     items.push({ ok: false, text: t('חסר אישור "התראות ותזכורות" - האזעקה עלולה להגיע באיחור.'), action: 'permissions' });
   }
   if (AUTO_CALL_SUPPORTED && !input.hasContact) {
-    items.push({ ok: false, text: t('אין איש קשר לחירום - אין למי להתקשר אם לא תאשר.'), action: 'emergencyContact' });
+    items.push({ ok: false, text: tg('אין איש קשר לחירום - אין למי להתקשר אם לא תאשר.', 'אין איש קשר לחירום - אין למי להתקשר אם לא תאשרי.'), action: 'emergencyContact' });
   }
 
   if (items.every((i) => i.ok)) {

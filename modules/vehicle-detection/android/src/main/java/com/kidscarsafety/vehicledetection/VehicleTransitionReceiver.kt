@@ -36,6 +36,20 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
      * מגיע למי שכבר התקין את האפליקציה, והוא ימשיך לקבל התראה שקטה.
      */
     const val CHANNEL_ID = "vehicle-exit-gentle-v3"
+
+    /**
+     * ההתראה הראשונה עם הקול "אל תשכח את הילדים ברכב" (בקשת הבעלים,
+     * 29.12.2026), בעוצמת התראה רגילה. ערוץ לכל פנייה, כי צליל של ערוץ קיים
+     * לא משתנה. בלי קול (שפה אחרת או קובץ חסר) - CHANNEL_ID הרגיל.
+     */
+    private const val VOICE_CHANNEL_MALE = "vehicle-exit-voice-v4-m"
+    private const val VOICE_CHANNEL_FEMALE = "vehicle-exit-voice-v4-f"
+
+    fun channelId(context: Context): String = when {
+      VoiceAlerts.firstWarning(context) == null -> CHANNEL_ID
+      VehicleDetectionStore.isFemale(context) -> VOICE_CHANNEL_FEMALE
+      else -> VOICE_CHANNEL_MALE
+    }
     const val NOTIFICATION_ID = 4711
     private const val BATTERY_NOTIFICATION_ID = 4713
     private const val BATTERY_CHANNEL_ID = "battery-low-v1"
@@ -248,7 +262,7 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
       "notification_icon", "drawable", context.packageName
     ).takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
 
-    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+    val builder = NotificationCompat.Builder(context, channelId(context))
       .setSmallIcon(iconId)
       .setContentTitle(NativeTexts.get(context, "gentle_title"))
       .setContentText(NativeTexts.get(context, "gentle_text"))
@@ -292,8 +306,14 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
   private fun createChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 
+    val voice = VoiceAlerts.firstWarning(context)
+    val sound = if (voice != null) {
+      android.net.Uri.parse("android.resource://${context.packageName}/raw/$voice")
+    } else {
+      RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+    }
     val channel = NotificationChannel(
-      CHANNEL_ID,
+      channelId(context),
       NativeTexts.get(context, "gentle_channel_name"),
       NotificationManager.IMPORTANCE_HIGH
     ).apply {
@@ -302,10 +322,10 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
       vibrationPattern = longArrayOf(0, 300, 150, 300)
       lockscreenVisibility = Notification.VISIBILITY_PUBLIC
 
-      // צליל התראה רגיל. ההסלמה לעוצמת שעון מעורר קורית בשלבים הבאים
-      // של השרשרת, לא כאן.
+      // הקול (או צליל התראה רגיל) בעוצמת התראה רגילה. ההסלמה לעוצמת שעון
+      // מעורר קורית בשלבים הבאים של השרשרת, לא כאן.
       setSound(
-        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+        sound,
         AudioAttributes.Builder()
           .setUsage(AudioAttributes.USAGE_NOTIFICATION)
           .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)

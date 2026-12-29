@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../theme';
 import { Button } from './Button';
-import { t } from '../i18n';
+import { t, tg } from '../i18n';
 
 interface Props {
   error?: string | null;
@@ -24,7 +24,7 @@ export function LoadingScreen({ error, onRetry }: Props) {
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
           {onRetry ? (
-            <Button title={t('נסה שוב')} onPress={onRetry} style={styles.retryButton} />
+            <Button title={tg('נסה שוב', 'נסי שוב')} onPress={onRetry} style={styles.retryButton} />
           ) : null}
         </View>
       ) : (
