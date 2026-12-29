@@ -14,6 +14,12 @@ import type { AddressForm } from './addressForm';
  * משתמש באותם שמות, ונופל לסירנה (warning_alarm) אם קובץ חסר.
  */
 export const VOICE_ALERT_FILES = {
+  /**
+   * ההתראה הראשונה, מיד ביציאה מהרכב (בקשת הבעלים, 29.12.2026: "גם
+   * בראשונה"). אותו משפט כמו האזעקה, פעם אחת, אחרי צליל רך - ובעוצמת
+   * התראה רגילה, לא בעוצמת אזעקה.
+   */
+  first: { male: 'first_voice_male.wav', female: 'first_voice_female.wav' },
   alarm: { male: 'alarm_voice_male.wav', female: 'alarm_voice_female.wav' },
   countdown: { male: 'countdown_voice_male.wav', female: 'countdown_voice_female.wav' },
 } as const;
@@ -23,6 +29,10 @@ export const FALLBACK_ALARM_FILE = 'warning_alarm.wav';
 
 export function alarmSoundFile(form: AddressForm): string {
   return VOICE_ALERT_FILES.alarm[form];
+}
+
+export function firstWarningSoundFile(form: AddressForm): string {
+  return VOICE_ALERT_FILES.first[form];
 }
 
 /** כל הקבצים שחייבים להיות רשומים ב-app.json (expo-notifications → sounds). */

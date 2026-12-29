@@ -6,7 +6,7 @@ import { getReminderDefs, getTripStartNotificationDefs } from './reminderLogic';
 import { AUTO_CALL_SUPPORTED } from '../content/autoCall';
 import { AddressForm, getAddressForm, t } from '../content/addressForm';
 import * as UserStorage from '../storage/UserStorage';
-import { alarmSoundFile } from '../content/voiceAlerts';
+import { alarmSoundFile, firstWarningSoundFile } from '../content/voiceAlerts';
 
 export { isReminderDeadlinePassed, getTripActiveReminderMinutes } from './reminderLogic';
 
@@ -87,8 +87,17 @@ Notifications.setNotificationHandler({
  * לכן כל שינוי בהתנהגות מחייב מזהה חדש, אחרת התיקון לא יגיע למי שכבר
  * התקין את האפליקציה.
  */
-/** האזהרה הראשונה. מורגשת, אבל לא מבהילה. */
-export const WARNING_CHANNEL_GENTLE = 'vehicle-warning-gentle-v3';
+/**
+ * האזהרה הראשונה. מורגשת, אבל לא מבהילה. מאז 29.12.2026 (בקשת הבעלים) גם
+ * בה הקול "אל תשכח את הילדים ברכב", פעם אחת ובעוצמת התראה רגילה - ולכן
+ * ערוץ חדש לכל פנייה (v4). ה-v3 הישן לא נמחק.
+ */
+export const WARNING_CHANNEL_GENTLE_MALE = 'vehicle-warning-gentle-v4-m';
+export const WARNING_CHANNEL_GENTLE_FEMALE = 'vehicle-warning-gentle-v4-f';
+
+export function gentleChannelFor(form: AddressForm = getAddressForm()): string {
+  return form === 'female' ? WARNING_CHANNEL_GENTLE_FEMALE : WARNING_CHANNEL_GENTLE_MALE;
+}
 /**
  * מהאזהרה השנייה ואילך: קול ששואל אם כל הילדים יצאו מהרכב (משוב בודקים,
  * 29.12.2026), בלשון זכר או נקבה לפי מה שההורה בחר.
@@ -138,9 +147,10 @@ export const WARNING_CATEGORY = 'vehicle-warning';
  */
 function iosAlertFields(urgent: boolean, soundOn = true): Partial<Notifications.NotificationContentInput> {
   if (Platform.OS !== 'ios') return {};
+  if (!soundOn) return { interruptionLevel: 'timeSensitive' };
   return {
     interruptionLevel: 'timeSensitive',
-    ...(urgent && soundOn ? { sound: alarmSoundFile(getAddressForm()) } : {}),
+    sound: urgent ? alarmSoundFile(getAddressForm()) : firstWarningSoundFile(getAddressForm()),
   };
 }
 export const ACTION_CONFIRM_SAFE = 'CONFIRM_SAFE';
@@ -169,23 +179,26 @@ void registerWarningCategory();
 
 if (Platform.OS === 'android') {
   /**
-   * האזהרה הראשונה: צליל התראה רגיל ורטט קצר.
+   * האזהרה הראשונה: הקול, פעם אחת, ורטט קצר.
    *
-   * בכוונה לא בעוצמת שעון מעורר. ברוב המקרים ההורה פשוט עסוק בפריקת
-   * הרכב והכל בסדר, והתראה מבהילה ברגע הזה היא מה שגורם להורים לכבות
-   * התראות - ואז הם מאבדים גם את האזהרות שבאמת חשובות.
+   * בכוונה לא בעוצמת שעון מעורר (אין audioAttributes של אזעקה, ולכן גם לא
+   * נשמע במצב שקט). ברוב המקרים ההורה פשוט עסוק בפריקת הרכב והכל בסדר,
+   * והתראה מבהילה ברגע הזה היא מה שגורם להורים לכבות התראות - ואז הם
+   * מאבדים גם את האזהרות שבאמת חשובות. האזעקה אחרי דקה כן נשמעת גם בשקט.
    */
-  Notifications.setNotificationChannelAsync(WARNING_CHANNEL_GENTLE, {
-    name: 'אזהרה ראשונה',
-    description: 'התזכורת הראשונה כשזוהתה יציאה מהרכב.',
-    importance: Notifications.AndroidImportance.HIGH,
-    sound: 'default',
-    enableVibrate: true,
-    vibrationPattern: [0, 300, 150, 300],
-    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
-  }).catch(() => {
-    // לא קריטי אם זה נכשל - עדיין ננסה לשלוח התראות רגילות.
-  });
+  for (const form of ['male', 'female'] as const) {
+    Notifications.setNotificationChannelAsync(gentleChannelFor(form), {
+      name: form === 'female' ? 'אזהרה ראשונה (קול בלשון נקבה)' : 'אזהרה ראשונה (קול בלשון זכר)',
+      description: 'התזכורת הראשונה כשזוהתה יציאה מהרכב.',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: firstWarningSoundFile(form),
+      enableVibrate: true,
+      vibrationPattern: [0, 300, 150, 300],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    }).catch(() => {
+      // לא קריטי אם זה נכשל - עדיין ננסה לשלוח התראות רגילות.
+    });
+  }
 
   /**
    * מהאזהרה השנייה ואילך: עוצמת שעון מעורר.
@@ -439,9 +452,10 @@ export async function scheduleWarningLadder(
   const steps = [
     {
       at: startedAt + config.FIRST_WARNING_DELAY_SECONDS * 1000,
-      channelId: WARNING_CHANNEL_GENTLE,
+      channelId: gentleChannelFor(),
       title: t('firstWarningTitle'),
-      body: 'בדקת שכל הילדים יצאו מהרכב?',
+      // מה שהקול אומר.
+      body: t('alarmQuestion'),
       urgent: false,
     },
     {

@@ -10,6 +10,12 @@
 פלט: הקבצים שהאפליקציה מנגנת, בתיקייה assets/:
     alarm_voice_male.wav       alarm_voice_female.wav
     countdown_voice_male.wav   countdown_voice_female.wav
+    first_voice_male.wav       first_voice_female.wav
+
+first_voice_* הוא ההתראה הראשונה, מיד ביציאה מהרכב (בקשת הבעלים,
+29.12.2026: "גם בראשונה"). אותה הקלטה כמו alarm_*, פעם אחת בלבד, אחרי
+צליל רך ולא אחרי הסירנה - היא מתנגנת בעוצמת התראה רגילה. בלי הקלטה:
+הצליל הרך בלבד.
 
 כל קובץ: צליל פתיחה קצר (בערך שנייה, מאותה סירנה של warning_alarm.wav),
 ואחריו הקול, שוב ושוב עד בערך 12 שניות - אותו אורך כמו הסירנה (CLAUDE.md:
@@ -53,6 +59,10 @@ SRC_DIR = os.path.join(ROOT, 'assets', 'voice', 'src')
 OUT_DIR = os.path.join(ROOT, 'assets')
 
 KINDS = ('alarm', 'countdown')
+
+# צליל רך לפני הקול בהתראה הראשונה: שני טונים נקיים, בלי רוויה.
+CHIME = ((880.0, 0.16), (1320.0, 0.26))
+CHIME_PEAK = 0.6
 FORMS = ('male', 'female')
 
 
@@ -69,6 +79,23 @@ def siren(beeps):
             out.append(x * env * PEAK)
         out.extend([0.0] * int(GAP * RATE))
     return out
+
+
+def chime():
+    out = []
+    for freq, length in CHIME:
+        n = int(length * RATE)
+        for k in range(n):
+            env = min(1.0, k / (0.01 * RATE)) * (1.0 - k / n) ** 1.5
+            out.append(math.sin(2 * math.pi * freq * k / RATE) * env * CHIME_PEAK)
+    return out
+
+
+def build_first(voice):
+    """ההתראה הראשונה: צליל רך ואחריו הקול, פעם אחת."""
+    if voice is None:
+        return chime() + silence(0.1)
+    return chime() + silence(0.2) + voice
 
 
 def silence(seconds):
@@ -173,6 +200,16 @@ def main():
             write_wav(dest, out)
             label = 'ממלא מקום (סירנה)' if voice is None else 'קול'
             print(f'wrote {os.path.relpath(dest, ROOT)}  {len(out) / RATE:.1f} sec  [{label}]')
+    # ההתראה הראשונה: אותה הקלטה של האזעקה, פעם אחת.
+    for form in FORMS:
+        src = os.path.join(SRC_DIR, f'alarm_{form}.wav')
+        voice = normalize(trim_silence(read_wav(src))) if os.path.exists(src) else None
+        out = build_first(voice)
+        dest = os.path.join(OUT_DIR, f'first_voice_{form}.wav')
+        write_wav(dest, out)
+        label = 'ממלא מקום (צליל רך)' if voice is None else 'קול'
+        print(f'wrote {os.path.relpath(dest, ROOT)}  {len(out) / RATE:.1f} sec  [{label}]')
+
     if placeholders:
         print('\nאזהרה: חסרות הקלטות, נבנה ממלא מקום מהסירנה עבור:', ', '.join(placeholders))
         print('שימו את ההקלטות ב-assets/voice/src/ והריצו שוב. פרטים: assets/voice/README.md')

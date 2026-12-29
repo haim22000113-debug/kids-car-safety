@@ -35,7 +35,16 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
      * לכן כל שינוי בצליל או בעוצמה מחייב מזהה חדש - אחרת התיקון לא
      * מגיע למי שכבר התקין את האפליקציה, והוא ימשיך לקבל התראה שקטה.
      */
-    const val CHANNEL_ID = "vehicle-exit-gentle-v3"
+    /**
+     * הערוץ של ההתראה הראשונה. מאז 29.12.2026 (בקשת הבעלים) מתנגן בו הקול
+     * "אל תשכח את הילדים ברכב" בעוצמת התראה רגילה - ערוץ לכל פנייה, כי
+     * צליל של ערוץ קיים לא משתנה. v3 הישן לא נמחק.
+     */
+    private const val CHANNEL_ID_MALE = "vehicle-exit-voice-v4-m"
+    private const val CHANNEL_ID_FEMALE = "vehicle-exit-voice-v4-f"
+
+    fun channelId(context: Context): String =
+      if (VehicleDetectionStore.isFemale(context)) CHANNEL_ID_FEMALE else CHANNEL_ID_MALE
     const val NOTIFICATION_ID = 4711
     private const val BATTERY_NOTIFICATION_ID = 4713
     private const val BATTERY_CHANNEL_ID = "battery-low-v1"
@@ -193,17 +202,17 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
       "notification_icon", "drawable", context.packageName
     ).takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
 
-    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+    // מה שהקול אומר (first_voice_*). תזכורת ושאלה, לא האשמה.
+    val body = VehicleDetectionStore.g(
+      context,
+      "אל תשכח את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחץ \"ראיתי\".",
+      "אל תשכחי את הילדים ברכב! בדקת שכולם יצאו? אם כן, לחצי \"ראיתי\"."
+    )
+    val builder = NotificationCompat.Builder(context, channelId(context))
       .setSmallIcon(iconId)
       .setContentTitle("עוצרים רגע")
-      .setContentText("יצאת מהרכב — בדקת שכל הילדים יצאו?")
-      .setStyle(
-        NotificationCompat.BigTextStyle()
-          .bigText(
-            "יצאת מהרכב — בדקת שכל הילדים יצאו? " +
-              VehicleDetectionStore.g(context, "הקש כדי לאשר.", "הקישי כדי לאשר.")
-          )
-      )
+      .setContentText(body)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setAutoCancel(true)
@@ -240,8 +249,17 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
   private fun createChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 
+    val voice = if (VehicleDetectionStore.isFemale(context)) "first_voice_female" else "first_voice_male"
+    val voiceId = context.resources.getIdentifier(voice, "raw", context.packageName)
+    // קובץ חסר: צליל ההתראה הרגיל של הטלפון, כמו קודם. אף פעם לא שקט.
+    val soundUri = if (voiceId != 0) {
+      android.net.Uri.parse("android.resource://${context.packageName}/raw/$voice")
+    } else {
+      RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+    }
+
     val channel = NotificationChannel(
-      CHANNEL_ID,
+      channelId(context),
       "אזהרה ראשונה",
       NotificationManager.IMPORTANCE_HIGH
     ).apply {
@@ -250,10 +268,10 @@ class VehicleTransitionReceiver : BroadcastReceiver() {
       vibrationPattern = longArrayOf(0, 300, 150, 300)
       lockscreenVisibility = Notification.VISIBILITY_PUBLIC
 
-      // צליל התראה רגיל. ההסלמה לעוצמת שעון מעורר קורית בשלבים הבאים
-      // של השרשרת, לא כאן.
+      // הקול בעוצמת התראה רגילה. ההסלמה לעוצמת שעון מעורר קורית בשלבים
+      // הבאים של השרשרת, לא כאן.
       setSound(
-        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+        soundUri,
         AudioAttributes.Builder()
           .setUsage(AudioAttributes.USAGE_NOTIFICATION)
           .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)

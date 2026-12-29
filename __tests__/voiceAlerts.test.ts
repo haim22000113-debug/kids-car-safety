@@ -1,6 +1,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { VOICE_ALERT_FILES, allAlertSoundFiles, alarmSoundFile } from '../src/content/voiceAlerts';
+import {
+  VOICE_ALERT_FILES,
+  allAlertSoundFiles,
+  alarmSoundFile,
+  firstWarningSoundFile,
+} from '../src/content/voiceAlerts';
 
 /**
  * קובץ צליל שחסר, או שלא רשום ב-app.json, לא מגיע לאפליקציה - ואז ערוץ
@@ -35,10 +40,24 @@ describe('קובצי הקול של האזהרות', () => {
     expect(plugin[1].sounds).toContain(`./assets/${file}`);
   });
 
-  it.each(allAlertSoundFiles())('%s באורך 10-14 שניות (באייפון עד 30)', (file) => {
+  const firstFiles: string[] = Object.values(VOICE_ALERT_FILES.first);
+  const longFiles = allAlertSoundFiles().filter((f) => !firstFiles.includes(f));
+
+  it.each(longFiles)('%s באורך 10-14 שניות (באייפון עד 30)', (file) => {
     const seconds = wavSeconds(path.join(root, 'assets', file));
     expect(seconds).toBeGreaterThanOrEqual(10);
     expect(seconds).toBeLessThanOrEqual(14);
+  });
+
+  // ההתראה הראשונה: הקול פעם אחת, לא 12 שניות של אזעקה.
+  it.each(firstFiles)('%s קצר: עד 9 שניות', (file) => {
+    const seconds = wavSeconds(path.join(root, 'assets', file));
+    expect(seconds).toBeGreaterThan(0.5);
+    expect(seconds).toBeLessThanOrEqual(9);
+  });
+
+  it('גם בהתראה הראשונה קובץ לכל פנייה', () => {
+    expect(firstWarningSoundFile('male')).not.toBe(firstWarningSoundFile('female'));
   });
 
   it('שמות הקבצים תקינים כמשאבי אנדרואיד (אותיות קטנות, ספרות, קו תחתון)', () => {
@@ -53,7 +72,7 @@ describe('קובצי הקול של האזהרות', () => {
 
   it('הקוד הנייטיב משתמש באותם שמות קבצים', () => {
     const dir = path.join(root, 'modules/vehicle-detection/android/src/main/java/com/kidscarsafety/vehicledetection');
-    const kotlin = ['EscalationScheduler.kt', 'CountdownActivity.kt']
+    const kotlin = ['EscalationScheduler.kt', 'CountdownActivity.kt', 'VehicleTransitionReceiver.kt']
       .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
       .join('\n');
     for (const byForm of Object.values(VOICE_ALERT_FILES)) {

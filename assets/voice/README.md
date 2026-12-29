@@ -37,7 +37,9 @@ python3 scripts/build-voice-alerts.py
 הסקריפט מוסיף לפני הקול צליל פתיחה קצר מהסירנה, חוזר על הקול עד בערך 12
 שניות, מגביר, וכותב ל-`assets/`:
 `alarm_voice_male.wav`, `alarm_voice_female.wav`, `countdown_voice_male.wav`,
-`countdown_voice_female.wav`. הקלטה שחסרה - הקובץ נבנה מהסירנה בלבד (ממלא
+`countdown_voice_female.wav`, וגם `first_voice_male.wav`, `first_voice_female.wav`
+להתראה הראשונה ביציאה מהרכב: אותה הקלטה של האזעקה, פעם אחת, אחרי צליל רך,
+בעוצמת התראה רגילה. הקלטה שחסרה - הקובץ נבנה מהסירנה בלבד (ממלא
 מקום), כדי שהאזהרה לעולם לא תהיה שקטה.
 
 **שינוי צליל לא מגיע למי שכבר התקין, כל עוד מזהה הערוץ לא השתנה.** אחרי
