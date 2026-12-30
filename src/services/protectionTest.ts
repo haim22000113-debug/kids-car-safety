@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import * as Device from 'expo-device';
 import * as vehicleDetection from '../../modules/vehicle-detection';
 import type { AlarmTestResult } from '../../modules/vehicle-detection';
 import * as locationService from './locationService';
@@ -17,7 +18,13 @@ import { t, tg } from '../i18n';
  * לבדוק אותה בלי טלפון.
  */
 
-export type TestAction = 'permissions' | 'notificationSettings' | 'settings' | 'emergencyContact';
+export type TestAction =
+  | 'permissions'
+  | 'notificationSettings'
+  | 'appSettings'
+  | 'samsungBattery'
+  | 'settings'
+  | 'emergencyContact';
 
 export interface TestItem {
   ok: boolean;
@@ -34,6 +41,10 @@ export interface TestInput {
   motion: boolean;
   battery: boolean;
   exactAlarm: boolean;
+  /** "מוגבל" בשימוש בסוללה (אנדרואיד 9 ומעלה). */
+  backgroundRestricted?: boolean;
+  /** סמסונג: יש לה רשימת "אפליקציות במצב שינה" שאין דרך לבדוק מתוך האפליקציה. */
+  samsung?: boolean;
   protectionOn: boolean;
   hasContact: boolean;
 }
@@ -87,6 +98,13 @@ export function buildTestReport(input: TestInput): TestItem[] {
   if (!input.battery) {
     items.push({ ok: false, text: t('חיסכון הסוללה עלול לעכב את האזהרות.'), action: 'permissions' });
   }
+  if (input.backgroundRestricted) {
+    items.push({
+      ok: false,
+      text: t('השימוש של האפליקציה בסוללה מוגדר "מוגבל", ולכן האזהרות יגיעו רק כשהיא פתוחה. צריך לשנות ל"ללא הגבלה".'),
+      action: 'appSettings',
+    });
+  }
   if (!input.exactAlarm) {
     items.push({ ok: false, text: t('חסר אישור "התראות ותזכורות" - האזעקה עלולה להגיע באיחור.'), action: 'permissions' });
   }
@@ -96,6 +114,16 @@ export function buildTestReport(input: TestInput): TestItem[] {
 
   if (items.every((i) => i.ok)) {
     items.push({ ok: true, text: t('כל ההגדרות תקינות. ההגנה מוכנה.') });
+  }
+  // סמסונג מרדימה אפליקציות שלא נפתחו כמה ימים, ואין דרך לבדוק את זה מתוך
+  // האפליקציה (בדיקת שטח בנוט 20, 30.12.2026: אזהרות באיחור). מציגים תמיד,
+  // עם כפתור שפותח את הגדרות הסוללה של סמסונג.
+  if (input.samsung) {
+    items.push({
+      ok: true,
+      text: t('בסמסונג: כדאי לוודא שהאפליקציה לא ברשימת "אפליקציות במצב שינה" או "במצב שינה עמוקה", ולהוסיף אותה ל"אפליקציות שלעולם לא יעברו למצב שינה".'),
+      action: 'samsungBattery',
+    });
   }
   return items;
 }
@@ -114,6 +142,8 @@ export async function runProtectionTest(): Promise<TestItem[]> {
     motion: await vehicleDetection.hasPermission(),
     battery: vehicleDetection.isIgnoringBatteryOptimizations(),
     exactAlarm: Platform.OS !== 'android' || vehicleDetection.canScheduleExactAlarms(),
+    backgroundRestricted: Platform.OS === 'android' && vehicleDetection.isBackgroundRestricted(),
+    samsung: Platform.OS === 'android' && (Device.manufacturer ?? '').toLowerCase().includes('samsung'),
     protectionOn: user ? isAutoProtectionEnabled(user.settings) : true,
     hasContact: !!user?.emergencyContact?.phone,
   });

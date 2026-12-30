@@ -237,6 +237,21 @@ class VehicleDetectionModule : Module() {
     }
 
     /**
+     * האם ההורה (או הטלפון בעצמו) הגביל את האפליקציה ברקע ("מוגבל" בשימוש
+     * בסוללה, מאנדרואיד 9). זה לא אותו דבר כמו חיסכון סוללה: גם אפליקציה
+     * שפטורה מחיסכון סוללה יכולה להיות מוגבלת ברקע, ואז ההודעות מגוגל
+     * מגיעות רק כשפותחים אותה. בדיקת שטח בסמסונג נוט 20, 30.12.2026.
+     */
+    Function("isBackgroundRestricted") {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        am.isBackgroundRestricted
+      } else {
+        false
+      }
+    }
+
+    /**
      * האם מותר לתזמן מעורר מדויק ("התראות ותזכורות" בהגדרות).
      *
      * מאנדרואיד 14 ההרשאה כבויה כברירת מחדל באפליקציות חדשות. בלעדיה האזעקה

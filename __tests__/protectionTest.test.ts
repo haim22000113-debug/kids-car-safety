@@ -51,4 +51,17 @@ describe('בדוק את ההגנה', () => {
     expect(bad).toHaveLength(2);
     expect(bad.every((i) => i.action === 'permissions')).toBe(true);
   });
+
+  // בדיקת שטח בסמסונג נוט 20 (30.12.2026): אזהרות באיחור.
+  it('אפליקציה "מוגבלת" ברקע - בעיה, עם הפניה להגדרות האפליקציה', () => {
+    const report = buildTestReport({ ...allGood, backgroundRestricted: true });
+    expect(report.some((i) => !i.ok && i.action === 'appSettings')).toBe(true);
+  });
+
+  it('בסמסונג - תמיד תזכורת לרשימת השינה, בלי לקלקל "הכל תקין"', () => {
+    const report = buildTestReport({ ...allGood, samsung: true });
+    expect(report.every((i) => i.ok)).toBe(true);
+    expect(report.some((i) => i.action === 'samsungBattery')).toBe(true);
+    expect(buildTestReport(allGood).some((i) => i.action === 'samsungBattery')).toBe(false);
+  });
 });
