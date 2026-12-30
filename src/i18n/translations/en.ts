@@ -339,4 +339,8 @@ export const en: Record<string, string> = {
   "הבא": "Next",
   "בלשון זכר": "Masculine",
   "בלשון נקבה": "Feminine",
+  // בדיקת שטח בסמסונג (30.12.2026): הגבלות רקע.
+  "השימוש של האפליקציה בסוללה מוגדר \"מוגבל\", ולכן האזהרות יגיעו רק כשהיא פתוחה. צריך לשנות ל\"ללא הגבלה\".": "The app's battery usage is set to \"Restricted\", so warnings will only arrive while it is open. Change it to \"Unrestricted\".",
+  "בסמסונג: כדאי לוודא שהאפליקציה לא ברשימת \"אפליקציות במצב שינה\" או \"במצב שינה עמוקה\", ולהוסיף אותה ל\"אפליקציות שלעולם לא יעברו למצב שינה\".": "On Samsung: make sure the app is not in \"Sleeping apps\" or \"Deep sleeping apps\", and add it to \"Never sleeping apps\".",
+  "פתח": "Open",
 };

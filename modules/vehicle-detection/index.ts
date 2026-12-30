@@ -40,6 +40,7 @@ interface VehicleDetectionNativeModule extends NativeModule {
   canUseFullScreenIntent(): boolean;
   isIgnoringBatteryOptimizations(): boolean;
   canScheduleExactAlarms(): boolean;
+  isBackgroundRestricted(): boolean;
   getLastAckAt(): number;
   setLowBatteryPercent(percent: number): void;
   setMovementEvidence(movingSince: number, updatedAt: number, requiredMs: number): void;
@@ -286,6 +287,14 @@ export function isIgnoringBatteryOptimizations(): boolean {
  */
 export function canScheduleExactAlarms(): boolean {
   return safe(() => native!.canScheduleExactAlarms(), true);
+}
+
+/**
+ * האם האפליקציה מוגבלת ברקע ("מוגבל" בשימוש בסוללה). false כשהמודול לא
+ * קיים (אייפון), כדי לא להציג בעיה שאין לה פתרון.
+ */
+export function isBackgroundRestricted(): boolean {
+  return safe(() => native!.isBackgroundRestricted(), false);
 }
 
 /**

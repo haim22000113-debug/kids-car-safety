@@ -25,8 +25,9 @@ import { User, isAutoProtectionEnabled } from '../../src/models';
 import { getTripActiveReminderMinutes } from '../../src/notifications/reminderLogic';
 import * as protectionService from '../../src/services/protectionService';
 import { eraseAllData } from '../../src/services/eraseData';
-import { t, LANGUAGES, getLanguage, useAddressForm } from '../../src/i18n';
+import { t, tg, LANGUAGES, getLanguage, useAddressForm } from '../../src/i18n';
 import { AddressFormPicker } from '../../src/components/AddressFormPicker';
+import { openSamsungBatterySettings } from '../../src/services/samsungBattery';
 import { changeAddressForm } from '../../src/services/addressFormService';
 import { runProtectionTest, TestItem, TestAction } from '../../src/services/protectionTest';
 import {
@@ -275,7 +276,8 @@ export default function Settings() {
   const onTestAction = (action: TestAction) => {
     if (action === 'permissions') router.push('/permissions');
     else if (action === 'emergencyContact') router.push('/settings/emergency-contact');
-    else if (action === 'notificationSettings') void Linking.openSettings();
+    else if (action === 'notificationSettings' || action === 'appSettings') void Linking.openSettings();
+    else if (action === 'samsungBattery') void openSamsungBatterySettings();
     // 'settings' - המתג "הגנה אוטומטית" נמצא באותו מסך, ממש מתחת.
   };
 
@@ -345,7 +347,9 @@ export default function Settings() {
                     <Text style={styles.testItemText}>{item.text}</Text>
                     {item.action ? (
                       <Pressable onPress={() => onTestAction(item.action!)} accessibilityRole="button" hitSlop={8}>
-                        <Text style={styles.testFix}>{t('תקן')}</Text>
+                        <Text style={styles.testFix}>
+                          {item.action === 'samsungBattery' ? tg('פתח', 'פתחי') : tg('תקן', 'תקני')}
+                        </Text>
                       </Pressable>
                     ) : null}
                   </View>

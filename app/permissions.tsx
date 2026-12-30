@@ -71,7 +71,8 @@ export default function Permissions() {
         setCall(false);
       }
       setFullScreen(vehicleDetection.canUseFullScreenIntent());
-      setBattery(vehicleDetection.isIgnoringBatteryOptimizations());
+      // "מוגבל" ברקע חוסם גם אפליקציה שפטורה מחיסכון סוללה (סמסונג, 30.12.2026).
+      setBattery(vehicleDetection.isIgnoringBatteryOptimizations() && !vehicleDetection.isBackgroundRestricted());
       setExactAlarm(vehicleDetection.canScheduleExactAlarms());
     }
     setLoaded(true);
@@ -135,6 +136,12 @@ export default function Permissions() {
    * שחוסמים אותו), נופלים לרשימת חיסכון הסוללה, ומשם למסך האפליקציה.
    */
   const askBattery = async () => {
+    // "מוגבל" ברקע משנים רק במסך הסוללה של האפליקציה, לא בחלון הפטור.
+    if (vehicleDetection.isBackgroundRestricted()) {
+      await Linking.openSettings();
+      await refresh();
+      return;
+    }
     const pkg = Constants.expoConfig?.android?.package ?? 'com.kidscarsafety.app';
     try {
       await IntentLauncher.startActivityAsync('android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', {

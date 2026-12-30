@@ -157,7 +157,9 @@ export default function Home() {
         // שתי הגדרות מערכת שבלעדיהן האזהרות מגיעות באיחור: חיסכון סוללה,
         // ו"התראות ותזכורות" (תזמון מדויק של האזעקה והשיחה).
         setBatteryOk(
-          vehicleDetection.isIgnoringBatteryOptimizations() && vehicleDetection.canScheduleExactAlarms()
+          vehicleDetection.isIgnoringBatteryOptimizations() &&
+            vehicleDetection.canScheduleExactAlarms() &&
+            !vehicleDetection.isBackgroundRestricted()
         );
       } else {
         setProtectionOff(true);
